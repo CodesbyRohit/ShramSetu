@@ -3,7 +3,7 @@ import { experience, FIELDS, rupees, show, toPaise } from "./format";
 import { copy, skillNames } from "./i18n";
 
 describe("money", () => {
-  it.each([[85000, "₹850"], [120050, "₹1,200.50"], [5, "₹0.05"], [1000000, "₹10,000"]])("%i paise is %s", (paise, text) => {
+  it.each([[-27550, "-₹275.50"], [85000, "₹850"], [120050, "₹1,200.50"], [5, "₹0.05"], [1000000, "₹10,000"]])("%i paise is %s", (paise, text) => {
     expect(rupees(paise)).toBe(text);
   });
   it.each([["850", 85000], ["1,200.5", 120050], ["₹ 19.99", 1999], ["0.07", 7]])("%s parses exactly", (text, paise) => {

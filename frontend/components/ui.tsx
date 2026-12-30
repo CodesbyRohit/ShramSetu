@@ -45,6 +45,8 @@ export function Row({ icon, children, tone = "" }: { icon?: IconName; children: 
   );
 }
 
+export const inputBox = "min-h-14 w-full rounded-md border-2 border-ink bg-page px-3 text-xl";
+
 export function Alert({ children }: { children: ReactNode }) {
   return (
     <p role="alert" className="border-l-8 border-margin bg-page px-4 py-3 text-lg font-semibold">

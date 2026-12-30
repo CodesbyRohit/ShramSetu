@@ -10,7 +10,8 @@ import { FieldEditor } from "./FieldEditor";
 import { ProfileView } from "./ProfileView";
 import { Review } from "./Review";
 import { Speak } from "./Speak";
-import { Alert, Button, Icon, Row } from "./ui";
+import { Alert, Button, Icon, inputBox, Row } from "./ui";
+import { Wages } from "./Wages";
 
 export function WorkerApp() {
   const [config, setConfig] = useState<Config | null>(null);
@@ -20,6 +21,9 @@ export function WorkerApp() {
   const [busy, setBusy] = useState<string | null>(null);
   const [deleted, setDeleted] = useState<Lang | null>(null);
   const [asking, setAsking] = useState(false); // showing consent again to an existing worker
+
+  const [recovering, setRecovering] = useState(false);
+  const [wages, setWages] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -93,6 +97,16 @@ export function WorkerApp() {
     );
   }
 
+  if (!me && recovering) {
+    return (
+      <Page lang={lang} title={c.recovery.enter} config={config}>
+        {problem}
+        <RecoverForm lang={lang} busy={!!busy} onSend={(code) => attempt(c.loading, async () => { setMe(await api.recover(code)); setRecovering(false); })} />
+        <Button className="w-full" onClick={() => { setRecovering(false); setError(null); }}>{c.disagree}</Button>
+      </Page>
+    );
+  }
+
   if (!me || asking || (!me.voice_consent && !me.profile)) {
     const points = c.consentPoints(config.recipients.join(", "));
     const agree = () =>
@@ -110,12 +124,24 @@ export function WorkerApp() {
         {(!me || me.profile) && (
           <Button className="w-full" onClick={() => { setChosen(null); setAsking(false); setError(null); }}>{c.disagree}</Button>
         )}
+        {!me && <Button look="quiet" onClick={() => { setRecovering(true); setError(null); }}>{c.recovery.have}</Button>}
       </Page>
     );
   }
 
   const setDraft = (draft: Draft | null) => setMe((m) => m && { ...m, draft });
   const newDraft = () => attempt(c.loading, async () => setDraft(await api.newDraft()));
+
+  if (me.profile && !me.draft && wages) {
+    const rate = me.profile.self_reported.find((f) => f.field === "daily_wage_paise")?.value as number | undefined;
+    return (
+      <Page lang={lang} title={c.wages.title} read={c.wages.intro} config={config}>
+        {problem}
+        <Wages lang={lang} usualRate={rate} busy={!!busy} attempt={attempt} />
+        <Button className="w-full" onClick={() => { setWages(false); setError(null); }}>{c.wages.back}</Button>
+      </Page>
+    );
+  }
 
   if (me.profile && !me.draft) {
     const facts = me.profile.self_reported.map((f) => `${c.label[f.field]}: ${show(f.field, f.value, lang)}.`).join(" ");
@@ -124,6 +150,8 @@ export function WorkerApp() {
         {problem}
         <ProfileView
           profile={me.profile} lang={lang} voiceConsent={me.voice_consent} busy={!!busy}
+          hasCode={me.has_recovery_code} onWages={() => { setWages(true); setError(null); }} attempt={attempt}
+          onSignOut={() => attempt(c.loading, async () => { await api.signOut(); setMe(null); setChosen(null); })}
           onUpdate={newDraft} onAllowAgain={() => setAsking(true)}
           onWithdraw={() => attempt(c.loading, async () => { await api.withdrawVoice(); await load(); })}
           onDelete={() => attempt(c.loading, async () => { await api.deleteEverything(); setMe(null); setChosen(null); setDeleted(lang); })}
@@ -246,7 +274,12 @@ function DraftFlow({ config, me, lang, busy, problem, attempt, setDraft, setMe, 
     >
       {(stopReading) => (
         <>
-          {heard && <p className="text-xl font-semibold">{c.unclearHeard(show(heard.field, heard.value, lang))}</p>}
+          {heard && (
+            <div className="space-y-3 bg-doubt px-4 py-3">
+              <p className="text-xl font-semibold">{c.unclearHeard(show(heard.field, heard.value, lang))}</p>
+              {!busy && <Button onClick={() => void settle(heard.field, "accept")}>{c.isRight}</Button>}
+            </div>
+          )}
           {!question && <p className="text-lg">{c.introHints.join(", ")}</p>}
           {confused && !problem && <Alert>{c.notUnderstood}</Alert>}
           {problem}
@@ -278,6 +311,21 @@ function TypeIntro({ lang, demo, busy, onSend }: { lang: Lang; demo: boolean; bu
       </label>
       {demo && <p>{c.demoTyped}</p>}
       <Button look="main" type="submit" disabled={busy || !text.trim()}>{c.send}</Button>
+    </form>
+  );
+}
+
+function RecoverForm({ lang, busy, onSend }: { lang: Lang; busy: boolean; onSend: (code: string) => void }) {
+  const c = copy[lang];
+  const [code, setCode] = useState("");
+  const digits = code.replace(/[^\d०-९]/g, "");
+  return (
+    <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (digits.length === 16) onSend(digits); }}>
+      <label className="block text-lg font-semibold">
+        {c.recovery.enter}
+        <input inputMode="numeric" autoComplete="off" maxLength={24} className={inputBox} value={code} onChange={(e) => setCode(e.target.value)} />
+      </label>
+      <Button look="main" type="submit" disabled={busy || digits.length !== 16}>{c.recovery.openIt}</Button>
     </form>
   );
 }

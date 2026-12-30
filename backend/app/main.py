@@ -65,7 +65,7 @@ from app.security import (
 )
 
 log = logging.getLogger("shramsetu")
-CONSENT_TEXT_VERSION = "2026-12-30"
+CONSENT_TEXT_VERSION = "2026-12-30.2"
 SHARE_LIFETIME = timedelta(days=7)
 
 api = APIRouter(prefix="/api/v1")

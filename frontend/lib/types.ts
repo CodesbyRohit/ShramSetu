@@ -28,7 +28,20 @@ export type Note = {
 export type Draft = { id: string; version: number; fields: DraftField[]; next_question: Field | null; notes: Note[] };
 export type Claim = { id: string; field: Field; value: Value; label: "SELF_REPORTED"; confirmed_at: string; source: Source };
 export type Profile = { self_reported: Claim[]; employer_attested: unknown[] };
-export type Me = { language: Lang; voice_consent: boolean; draft: Draft | null; profile: Profile | null };
+export type Me = { language: Lang; voice_consent: boolean; has_recovery_code: boolean; draft: Draft | null; profile: Profile | null };
+export type LedgerLine = { id: string; on: string; kind: "work" | "payment"; halves: number | null; paise: number; balance: number };
+export type Statement = {
+  id: string;
+  employer_name: string;
+  daily_rate_paise: number;
+  starts_on: string;
+  earned_paise: number;
+  paid_paise: number;
+  difference_paise: number;
+  status: "due" | "settled" | "paid_ahead";
+  lines: LedgerLine[];
+  struck: { id: string; on: string; kind: "work" | "payment"; halves: number | null; paise: number | null }[];
+};
 export type Config = {
   asr: { provider: string; model: string; simulated: boolean; max_seconds: number };
   extraction: { provider: string; model: string };

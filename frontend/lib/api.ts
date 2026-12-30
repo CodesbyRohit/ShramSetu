@@ -1,4 +1,4 @@
-import type { Config, Draft, Field, Lang, Me, Note, Profile, Value } from "./types";
+import type { Config, Draft, Field, Lang, Me, Note, Profile, Statement, Value } from "./types";
 
 export class ApiError extends Error {
   constructor(public code: string) {
@@ -40,6 +40,18 @@ export const api = {
   start: (language: Lang, config: Config) => call<Me>("POST", "/auth/worker", { language, consent: consent(config) }),
   consentAgain: (config: Config) => call<Me>("POST", "/worker/consents/voice", consent(config)),
   withdrawVoice: () => call<void>("DELETE", "/worker/consents/voice"),
+  recover: (code: string) => call<Me>("POST", "/auth/worker/recover", { code }),
+  makeRecoveryCode: () => call<{ code: string }>("POST", "/worker/recovery-code"),
+  signOut: () => call<void>("POST", "/auth/sign-out"),
+  agreements: () => call<Statement[]>("GET", "/worker/agreements"),
+  addAgreement: (employer_name: string, daily_rate_paise: number, starts_on: string) =>
+    call<Statement>("POST", "/worker/agreements", { employer_name, daily_rate_paise, starts_on }),
+  addDay: (id: string, worked_on: string, halves: number) =>
+    call<Statement>("POST", `/worker/agreements/${id}/days`, { worked_on, halves }),
+  addPayment: (id: string, paid_on: string, amount_paise: number) =>
+    call<Statement>("POST", `/worker/agreements/${id}/payments`, { paid_on, amount_paise }),
+  strike: (id: string, kind: "work" | "payment", entry: string) =>
+    call<Statement>("POST", `/worker/agreements/${id}/${kind === "work" ? "days" : "payments"}/${entry}/strike`),
   deleteEverything: () => call<void>("DELETE", "/worker/me"),
   newDraft: () => call<Draft>("POST", "/worker/drafts"),
   sendVoice: (draftId: string, audio: Blob, target: Field | null, scenario: string | null) => {

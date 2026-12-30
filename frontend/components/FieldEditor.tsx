@@ -4,9 +4,7 @@ import { useId, useState } from "react";
 import { toPaise } from "@/lib/format";
 import { copy, skillNames } from "@/lib/i18n";
 import type { Field, Lang, Skill, Value } from "@/lib/types";
-import { Button } from "./ui";
-
-const box = "min-h-14 w-full rounded-md border-2 border-ink bg-page px-3 text-xl";
+import { Button, inputBox as box } from "./ui";
 
 type Props = {
   field: Field;

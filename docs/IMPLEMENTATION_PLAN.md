@@ -1,6 +1,6 @@
 # Implementation plan (M0)
 
-Written 30 December 2026. Submission: 8 January 2027, 11:59 PM IST.
+Written 30 December 2026, updated after M1.1. Submission: 8 January 2027, 11:59 PM IST.
 
 ## What was found
 
@@ -68,9 +68,9 @@ Automated accessibility checks find only some problems. M4 needs a manual pass w
 
 ## Interfaces for teammates
 
-- **Dwijesh, audio evaluation.** Two things to start now: (1) review Marathi text in `frontend/lib/i18n.ts`, number words in `backend/app/language/numbers.py`, trades in `backend/app/language/lexicon.py`; (2) collect consented or acted clips, kept outside git, with one JSON line each:
-  `{"clip": "mr-001.webm", "language": "mr", "source": "acted" | "real_consented", "transcript": "…", "expected": {"skills": ["mason"], "experience_months": 180, "location": "पुणे", "daily_wage_paise": 90000}}`
-  M4 will score exact match per critical field, reporting acted and real clips separately with the number of clips. Missing and wrong will be counted separately, because a wrong value is worse than a question.
+- **Dwijesh, audio evaluation.** Two things to start now: (1) review the sheets in `docs/review/`, plus number words in `backend/app/language/numbers.py`, trades in `backend/app/language/lexicon.py`; (2) record the acted clips listed there, kept outside git. Each is labelled in `backend/eval/clips.jsonl`:
+  `{"id": "mr-01", "language": "mr", "source": "acted", "transcript": "…", "expected": {"skills": ["mason"], "experience_months": 180, "location": "पुणे", "daily_wage_paise": 90000}}`
+  `app.evaluate` scores exact match per critical field, reporting acted and real clips separately with the number of clips. Missing and wrong will be counted separately, because a wrong value is worse than a question.
 - **Riddhima, research and impact.** Needs from her: the source for each problem statistic, and what a worker does today without ShramSetu, for the before/after comparison.
 - **Divyam, pilot.** Needs from him: whether any real participants are available, who obtains their consent, and which phones they use. Onboarding time will be measured only with real people.
 
@@ -78,8 +78,9 @@ Automated accessibility checks find only some problems. M4 needs a manual pass w
 
 | Dates | Milestone | Done when |
 |---|---|---|
-| 30 Dec | M0, M1 | Slice passes in a browser |
-| 31 Dec to 2 Jan | M2 wages and attestations | Discrepancy and attestation shown with evidence |
+| 30 Dec | M0, M1, M1.1, wage register (done) | Passes in a browser |
+| 31 Dec | Live check with a real key; clips recorded | Accuracy written in the report |
+| 1 to 2 Jan | M2 employer attestations | Discrepancy and attestation shown with evidence |
 | 3 to 4 Jan | M3 matching, employer screens, sign-in | Full story works on a phone |
 | 5 to 6 Jan | M4 evaluation and hardening | Measured results written down |
 | 7 Jan | M5 hosting, tech note, demo video | A jury member can open it |

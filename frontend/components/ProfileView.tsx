@@ -1,7 +1,8 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { show } from "@/lib/format";
+import { api } from "@/lib/api";
 import { copy } from "@/lib/i18n";
 import type { Lang, Profile } from "@/lib/types";
 import { Evidence } from "./Review";
@@ -11,6 +12,10 @@ type Props = {
   profile: Profile;
   lang: Lang;
   voiceConsent: boolean;
+  hasCode: boolean;
+  onWages: () => void;
+  onSignOut: () => void;
+  attempt: (label: string, work: () => Promise<void>) => Promise<boolean>;
   busy: boolean;
   onUpdate: () => void;
   onAllowAgain: () => void;
@@ -18,9 +23,12 @@ type Props = {
   onDelete: () => void;
 };
 
-export function ProfileView({ profile, lang, voiceConsent, busy, onUpdate, onAllowAgain, onWithdraw, onDelete }: Props) {
+export function ProfileView({ profile, lang, voiceConsent, hasCode, onWages, onSignOut, attempt, busy, onUpdate, onAllowAgain, onWithdraw, onDelete }: Props) {
   const c = copy[lang];
   const dialog = useRef<HTMLDialogElement>(null);
+  const leave = useRef<HTMLDialogElement>(null);
+  const [code, setCode] = useState<string | null>(null);
+  const safe = hasCode || code !== null;
   const date = new Date(profile.self_reported[0].confirmed_at).toLocaleDateString(`${lang}-IN`, { day: "numeric", month: "long", year: "numeric" });
 
   return (
@@ -45,6 +53,7 @@ export function ProfileView({ profile, lang, voiceConsent, busy, onUpdate, onAll
         <p>{c.noneAttested}</p>
       </section>
       <p>{c.disclaimer}</p>
+      <Button className="w-full" onClick={onWages}>{c.wages.open}</Button>
       {voiceConsent ? (
         <Button look="main" disabled={busy} onClick={onUpdate}>{c.updateProfile}</Button>
       ) : (
@@ -53,6 +62,22 @@ export function ProfileView({ profile, lang, voiceConsent, busy, onUpdate, onAll
           <Button look="main" disabled={busy} onClick={onAllowAgain}>{c.allowAgain}</Button>
         </div>
       )}
+      <section aria-labelledby="recovery" className="space-y-3 border-t-2 border-ink pt-4">
+        <h2 id="recovery" className="text-xl font-bold">{c.recovery.title}</h2>
+        {code ? (
+          <div role="status">
+            <p className="bg-page px-4 py-3 text-3xl font-bold tracking-wide tabular-nums" data-testid="recovery-code">{code.match(/.{4}/g)!.join(" ")}</p>
+            <p className="mt-2 font-semibold">{c.recovery.show}</p>
+          </div>
+        ) : (
+          <>
+            <p>{hasCode ? c.recovery.has : c.recovery.why}</p>
+            <Button disabled={busy} onClick={() => attempt(c.loading, async () => setCode((await api.makeRecoveryCode()).code))}>
+              {hasCode ? c.recovery.remake : c.recovery.make}
+            </Button>
+          </>
+        )}
+      </section>
       <section aria-labelledby="rights" className="space-y-3 border-t-2 border-ink pt-4">
         <h2 id="rights" className="text-xl font-bold">{c.privacy}</h2>
         {voiceConsent && (
@@ -61,8 +86,16 @@ export function ProfileView({ profile, lang, voiceConsent, busy, onUpdate, onAll
             <p className="mt-1 text-soft">{c.withdrawInfo}</p>
           </div>
         )}
+        <Button className="block" disabled={busy} onClick={() => (safe ? onSignOut() : leave.current?.showModal())}>{c.recovery.signOut}</Button>
         <Button className="border-margin text-margin" disabled={busy} onClick={() => dialog.current?.showModal()}>{c.deleteAll}</Button>
       </section>
+      <dialog ref={leave} aria-labelledby="leave-ask" className="m-auto w-[min(26rem,92vw)] rounded-md p-5 text-ink backdrop:bg-ink/60">
+        <p id="leave-ask" className="mb-5 text-xl font-bold">{c.recovery.signOutAsk}</p>
+        <div className="space-y-3">
+          <Button className="w-full" autoFocus onClick={() => leave.current?.close()}>{c.cancel}</Button>
+          <Button look="danger" disabled={busy} onClick={onSignOut}>{c.recovery.signOutYes}</Button>
+        </div>
+      </dialog>
       <dialog ref={dialog} aria-labelledby="delete-ask" className="m-auto w-[min(26rem,92vw)] rounded-md p-5 text-ink backdrop:bg-ink/60">
         <p id="delete-ask" className="mb-5 text-xl font-bold">{c.deleteAsk}</p>
         <div className="space-y-3">
