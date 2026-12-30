@@ -2,7 +2,7 @@
 
 A daily-wage worker speaks in Hindi or Marathi; ShramSetu turns it into a work profile the worker checks, confirms, controls and can delete. Team RippleEffect, SIIF 2027.
 
-**Status: M1.1, plus the wage register from M2. For offline demonstration only.** Working: record, transcribe, extract, ask for what is missing, review, confirm, save, recover on another phone, and a wage register that works out exactly what is due. **Not built:** employer attestations, job matching, employer screens. **Not verified:** live speech recognition ([report](docs/M1.1_REPORT.md), [plan](docs/IMPLEMENTATION_PLAN.md))
+**Status: M1.1, plus the wage register from M2. For offline demonstration only.** Working: record, transcribe, extract, ask for what is missing, review, confirm, save, recover on another phone, and a wage register that works out exactly what is due. **Not built:** employer attestations, job matching, employer screens. **Not verified:** live speech recognition and live AI extraction. **Blocked:** public deployment and any use by real workers ([report](docs/M1.1_REPORT.md), [plan](docs/IMPLEMENTATION_PLAN.md))
 
 ## What is real and what is simulated
 
