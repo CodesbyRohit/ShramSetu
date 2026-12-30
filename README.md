@@ -1,0 +1,103 @@
+# ShramSetu
+
+A daily-wage worker speaks in Hindi or Marathi; ShramSetu turns it into a work profile the worker checks, confirms, controls and can delete. Team RippleEffect, SIIF 2027.
+
+**Status: milestone M1.** One path works end to end: record, transcribe, extract, ask for what is missing, review, confirm, save, find again. Wage records, employer attestations, job matching and the employer screens are **not built yet** ([plan](docs/IMPLEMENTATION_PLAN.md)).
+
+## What is real and what is simulated
+
+| Part | Default mode (offline, free) | With your keys |
+|---|---|---|
+| Recording in the browser | Real | Real |
+| Speech to text | **Simulated.** The recording is checked and discarded, and a synthetic sample sentence is used. Every screen says so, and the data is marked `simulated`. | Gemini or Sarvam |
+| Extracting facts | Real, but a small word list, not AI. It also reads whatever you type. | Gemini |
+| Checks on every extracted fact | Real | Real |
+| Profile, consent, roles, audit, deletion | Real, in PostgreSQL | Real |
+
+The Gemini and Sarvam adapters are tested against the documented response formats. **They have not been run against the live services.** If a live service fails, the worker sees an error; simulated text is never substituted.
+
+## Run it
+
+You need Python 3.11+, Node 22+, and either Docker or PostgreSQL 16.
+
+**1. Database**
+
+```bash
+docker compose up -d
+```
+
+Without Docker, run this in `psql` as an administrator:
+
+```sql
+create role shramsetu login password 'shramsetu';
+create database shramsetu owner shramsetu;
+create database shramsetu_test owner shramsetu;
+```
+
+**2. Backend** (first terminal)
+
+```bash
+cd backend
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements-dev.txt
+cp .env.example .env               # Windows: copy .env.example .env
+alembic upgrade head
+uvicorn app.main:app --port 8000
+```
+
+**3. Frontend** (second terminal)
+
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+Open **http://localhost:3000**. API reference: http://127.0.0.1:8000/docs. Health: http://localhost:3000/api/v1/health/ready.
+
+Browsers only allow the microphone on `localhost` or `https`. A phone opening `http://192.168…` can type but not record.
+
+### Three-minute demo
+
+1. Choose हिन्दी and accept the consent.
+2. Pick the sample "सुनीता, घरेलू काम", press the yellow button, say anything, stop, send.
+3. She never said how long she has worked, so the app asks. Her age, 35, is not mistaken for experience. Record again and send.
+4. Check each line against the quoted words, change one, confirm.
+5. Reload: the profile is still there. Then delete everything.
+
+To try your own words offline, choose लिखकर बताइए and type a sentence.
+
+## Use real speech recognition
+
+Edit `backend/.env`, restart the backend, then check with a recording of someone who agreed to it:
+
+```bash
+ASR_PROVIDER=gemini            # or sarvam
+EXTRACTION_PROVIDER=gemini
+GEMINI_API_KEY=...
+```
+```bash
+python -m app.check_live clip.webm hi
+```
+
+**Read before using real workers' voices.** On Gemini's free tier, Google may use submitted content to improve its products. The consent screen names the companies involved and says this. Changing provider makes earlier consent insufficient, so workers are asked again. Check current [Gemini](https://ai.google.dev/gemini-api/docs/pricing) and Sarvam pricing first, because either can cost money outside a free allowance.
+
+## Tests
+
+```bash
+cd backend  && ruff check . && pytest --cov=app
+cd frontend && npm run typecheck && npm run lint && npm test
+cd frontend && npx playwright install chromium && npm run e2e   # with the backend virtualenv active
+```
+
+Tests wipe the database in `TEST_DATABASE_URL` and refuse to run if its name lacks `test`.
+
+## Known limits
+
+- A worker's profile is tied to one browser. Clearing cookies or changing phone loses access; sign-in is planned for M3.
+- Employers can sign in and read a profile through the API with a worker's one-time code. Neither side has screens for it yet. `python -m app.seed` creates a demo employer.
+- Marathi copy and the number and trade word lists still need review by native speakers.
+- Reading aloud uses the phone's own voices, so quality varies and some phones have none.
+- No accuracy, onboarding-time or field-trial figures exist yet. The targets are goals, not results.
+- Records are the worker's own statements. They are not legally verified and are not employment contracts.

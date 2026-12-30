@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+/* A hajeri (attendance register) page: pale green ledger paper, red margin, blue-black ink. */
+@theme {
+  --color-ink: #17224d;
+  --color-soft: #4a5578;
+  --color-page: #ffffff;
+  --color-desk: #e3eee6;
+  --color-rule: #b5cdbd;
+  --color-margin: #b3261e;
+  --color-haldi: #f6b913;
+  --color-doubt: #fdf0c8;
+  --font-sans: "Noto Sans Devanagari", "Nirmala UI", "Kohinoor Devanagari", "Mangal", system-ui, sans-serif;
+}
+
+html {
+  background: var(--color-desk);
+  color: var(--color-ink);
+  font-size: 112.5%;
+  line-height: 1.6;
+}
+
+:focus-visible {
+  outline: 4px solid var(--color-ink);
+  outline-offset: 3px;
+}
+
+/* Headings take focus so screen readers announce a new step; they are not controls. */
+h1:focus-visible {
+  outline: none;
+}
+
+/* The red margin line of the register. Icons sit in the margin, words to its right. */
+.ledger {
+  background: linear-gradient(var(--color-margin), var(--color-margin)) 3.25rem 0 / 2px 100% no-repeat var(--color-page);
+}
+.ledger-row {
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr);
+}
+.ledger-row > :first-child {
+  display: flex;
+  justify-content: center;
+  padding-top: 0.2rem;
+}
+.ledger-row > :last-child {
+  padding-inline: 1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

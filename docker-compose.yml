@@ -1,0 +1,14 @@
+# PostgreSQL only. The password is for a database reachable from this computer alone.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: shramsetu
+      POSTGRES_PASSWORD: shramsetu
+      POSTGRES_DB: shramsetu
+    ports: ["127.0.0.1:5432:5432"]
+    volumes:
+      - data:/var/lib/postgresql/data
+      - ./scripts/create-test-db.sql:/docker-entrypoint-initdb.d/create-test-db.sql:ro
+volumes:
+  data:

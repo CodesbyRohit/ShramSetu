@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.coverage
+node_modules/
+.DS_Store
+# Never commit recordings of people. Evaluation audio lives outside the repository.
+*.wav
+*.webm
+*.m4a
+*.mp3
+*.ogg

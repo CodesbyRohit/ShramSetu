@@ -1,0 +1,189 @@
+import uuid
+from datetime import UTC, datetime
+from typing import Any
+
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, MetaData, String, Text, UniqueConstraint, text
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+
+def now() -> datetime:
+    return datetime.now(UTC)
+
+
+class Base(DeclarativeBase):
+    metadata = MetaData(naming_convention={
+        "ix": "ix_%(table_name)s_%(column_0_N_name)s", "uq": "uq_%(table_name)s_%(column_0_N_name)s",
+        "ck": "ck_%(table_name)s_%(constraint_name)s", "fk": "fk_%(table_name)s_%(column_0_name)s",
+        "pk": "pk_%(table_name)s",
+    })
+    type_annotation_map = {datetime: DateTime(timezone=True), dict[str, Any]: JSONB, Any: JSONB}
+
+
+def pk() -> Mapped[uuid.UUID]:
+    return mapped_column(primary_key=True, default=uuid.uuid4)
+
+
+def worker_fk() -> Mapped[uuid.UUID]:
+    return mapped_column(ForeignKey("workers.id", ondelete="CASCADE"), index=True)
+
+
+class Worker(Base):
+    """No phone number, address, ID number or biometric is stored."""
+
+    __tablename__ = "workers"
+    __table_args__ = (CheckConstraint("language in ('hi','mr')", name="language"),)
+    id: Mapped[uuid.UUID] = pk()
+    language: Mapped[str] = mapped_column(String(2))
+    created_at: Mapped[datetime] = mapped_column(default=now)
+
+
+class Employer(Base):
+    __tablename__ = "employers"
+    id: Mapped[uuid.UUID] = pk()
+    name: Mapped[str] = mapped_column(String(120))
+    access_code_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    is_demo: Mapped[bool] = mapped_column(default=True)
+    created_at: Mapped[datetime] = mapped_column(default=now)
+
+
+class AuthSession(Base):
+    __tablename__ = "auth_sessions"
+    __table_args__ = (CheckConstraint("(worker_id is null) <> (employer_id is null)", name="one_role"),)
+    id: Mapped[uuid.UUID] = pk()
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    worker_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("workers.id", ondelete="CASCADE"), index=True)
+    employer_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("employers.id", ondelete="CASCADE"))
+    expires_at: Mapped[datetime]
+
+
+class Consent(Base):
+    __tablename__ = "consents"
+    __table_args__ = (
+        CheckConstraint("purpose in ('voice_processing','profile_storage')", name="purpose"),
+        Index("uq_consents_active", "worker_id", "purpose", unique=True, postgresql_where=text("withdrawn_at is null")),
+    )
+    id: Mapped[uuid.UUID] = pk()
+    worker_id: Mapped[uuid.UUID] = worker_fk()
+    purpose: Mapped[str] = mapped_column(String(32))
+    text_version: Mapped[str] = mapped_column(String(32))
+    language: Mapped[str] = mapped_column(String(2))
+    recipients: Mapped[Any]  # outside companies named to the worker at the time
+    granted_at: Mapped[datetime] = mapped_column(default=now)
+    withdrawn_at: Mapped[datetime | None]
+
+
+class Draft(Base):
+    __tablename__ = "drafts"
+    __table_args__ = (
+        CheckConstraint("status in ('open','confirmed')", name="status"),
+        Index("uq_drafts_open", "worker_id", unique=True, postgresql_where=text("status = 'open'")),
+    )
+    id: Mapped[uuid.UUID] = pk()
+    worker_id: Mapped[uuid.UUID] = worker_fk()
+    language: Mapped[str] = mapped_column(String(2))
+    status: Mapped[str] = mapped_column(String(16), default="open")
+    version: Mapped[int] = mapped_column(default=1)
+    created_at: Mapped[datetime] = mapped_column(default=now)
+    fields: Mapped[list["DraftField"]] = relationship(cascade="all, delete-orphan", order_by="DraftField.created_at")
+    notes: Mapped[list["VoiceNote"]] = relationship(cascade="all, delete-orphan", order_by="VoiceNote.created_at")
+
+
+class VoiceNote(Base):
+    """What was said. The audio itself is never written to disk or database."""
+
+    __tablename__ = "voice_notes"
+    __table_args__ = (CheckConstraint("kind in ('voice','typed')", name="kind"),)
+    id: Mapped[uuid.UUID] = pk()
+    worker_id: Mapped[uuid.UUID] = worker_fk()
+    draft_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("drafts.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(8))
+    target_field: Mapped[str | None] = mapped_column(String(32))
+    transcript: Mapped[str | None] = mapped_column(Text)  # cleared once the draft is confirmed
+    detected_language: Mapped[str | None] = mapped_column(String(8))
+    asr_provider: Mapped[str | None] = mapped_column(String(32))
+    asr_model: Mapped[str | None] = mapped_column(String(64))
+    simulated: Mapped[bool]
+    extracted_at: Mapped[datetime | None]
+    created_at: Mapped[datetime] = mapped_column(default=now)
+
+
+class Provenance:
+    """Where a value came from; copied from draft field to profile claim."""
+
+    source_kind: Mapped[str] = mapped_column(String(8))  # voice | typed | manual
+    evidence: Mapped[str | None] = mapped_column(Text)  # the worker's own words
+    asr_provider: Mapped[str | None] = mapped_column(String(32))
+    asr_model: Mapped[str | None] = mapped_column(String(64))
+    extractor: Mapped[str | None] = mapped_column(String(32))
+    extractor_model: Mapped[str | None] = mapped_column(String(64))
+    simulated: Mapped[bool]
+    captured_at: Mapped[datetime]
+
+
+PROVENANCE_COLUMNS = (
+    "source_kind", "evidence", "asr_provider", "asr_model", "extractor", "extractor_model", "simulated", "captured_at",
+)
+
+
+class DraftField(Provenance, Base):
+    __tablename__ = "draft_fields"
+    __table_args__ = (
+        UniqueConstraint("draft_id", "field"),
+        CheckConstraint("state in ('clear','uncertain','accepted')", name="state"),
+        CheckConstraint("source_kind in ('voice','typed','manual')", name="source_kind"),
+    )
+    id: Mapped[uuid.UUID] = pk()
+    draft_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("drafts.id", ondelete="CASCADE"))
+    field: Mapped[str] = mapped_column(String(32))
+    value: Mapped[Any]
+    state: Mapped[str] = mapped_column(String(16))
+    note: Mapped[str | None] = mapped_column(String(32))
+    created_at: Mapped[datetime] = mapped_column(default=now)
+
+
+class ProfileClaim(Provenance, Base):
+    """A SELF-REPORTED statement the worker confirmed. Rows are superseded, never edited.
+
+    Employer attestations (M2) will live in their own table and point here.
+    """
+
+    __tablename__ = "profile_claims"
+    __table_args__ = (
+        Index("uq_profile_claims_current", "worker_id", "field", unique=True,
+              postgresql_where=text("superseded_at is null")),
+        CheckConstraint("source_kind in ('voice','typed','manual')", name="source_kind"),
+    )
+    id: Mapped[uuid.UUID] = pk()
+    worker_id: Mapped[uuid.UUID] = worker_fk()
+    draft_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("drafts.id", ondelete="SET NULL"))
+    field: Mapped[str] = mapped_column(String(32))
+    value: Mapped[Any]
+    confirmed_at: Mapped[datetime]
+    superseded_at: Mapped[datetime | None]
+
+
+class ShareGrant(Base):
+    """The worker's permission for one employer to read the profile, until revoked or expired."""
+
+    __tablename__ = "share_grants"
+    id: Mapped[uuid.UUID] = pk()
+    worker_id: Mapped[uuid.UUID] = worker_fk()
+    code_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    employer_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("employers.id", ondelete="CASCADE"))
+    created_at: Mapped[datetime] = mapped_column(default=now)
+    expires_at: Mapped[datetime]
+    revoked_at: Mapped[datetime | None]
+
+
+class AuditEvent(Base):
+    """Append-only (enforced by a database trigger). Holds IDs and codes, never worker content."""
+
+    __tablename__ = "audit_events"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    at: Mapped[datetime] = mapped_column(default=now)
+    actor_role: Mapped[str] = mapped_column(String(16))
+    actor_id: Mapped[uuid.UUID]
+    worker_id: Mapped[uuid.UUID] = mapped_column(index=True)  # deliberately not a foreign key: survives deletion
+    action: Mapped[str] = mapped_column(String(48))
+    detail: Mapped[dict[str, Any]] = mapped_column(default=dict)
