@@ -4,7 +4,8 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.errors import AppError
-from app.extraction import REQUIRED, FieldName, Proposal
+from app.extraction import REQUIRED, FieldName
+from app.grounding import Proposal
 from app.models import PROVENANCE_COLUMNS, Draft, DraftField, ProfileClaim, VoiceNote, now
 from app.security import Principal, audit
 

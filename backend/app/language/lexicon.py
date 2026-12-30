@@ -38,7 +38,7 @@ SKILL_STEMS: dict[SkillCode, list[str]] = {
     SkillCode.PAINTER: ["पेंटर", "पेंटिंग", "पुताई", "रंगाई", "रंगकाम", "रंगारी", "painter", "painting"],
     SkillCode.CARPENTER: ["बढ़ई", "कारपेंटर", "सुतार", "carpenter"],
     SkillCode.PLUMBER: ["प्लंबर", "प्लम्बर", "प्लंबिंग", "प्लम्बिंग", "नलसाज", "plumb"],
-    SkillCode.ELECTRICIAN: ["इलेक्ट्रीशियन", "इलेक्ट्रिशियन", "वायरिंग", "वायरमन", "बिजली का काम", "electric", "wiring"],
+    SkillCode.ELECTRICIAN: ["इलेक्ट्रीशियन", "इलेक्ट्रिशियन", "वायरिंग", "वायरमन", "बिजली", "electric", "wiring"],
     SkillCode.WELDER: ["वेल्डर", "वेल्डिंग", "weld"],
     SkillCode.BAR_BENDER: ["सरिया", "सळई", "स्टील फिक्स", "bar bend"],
     SkillCode.HELPER: ["हेल्पर", "बेलदार", "बेलदारी", "मज़दूरी", "हमाल", "बिगारी", "helper"],
@@ -96,9 +96,7 @@ NEGATION = re.compile(WORD_START + "(?:" + "|".join(map(norm, ("नहीं", "
 YEARS = _words("साल", "वर्ष", "बरस", "year")
 MONTHS = _words("महीन", "महिन", "month")
 RUPEES = _words("रुपय", "रुपए", "रुपये", "रूपय", "रुपैय", "₹", "rupee", "rs")
-AGE = _words("उम्र", "उमर", "वय", "वयाच", "का हूं", "की हूं", "age", "old")
-DAILY = _words("रोज", "दररोज", "दिन", "दिहाड़ी", "दिवस", "दिवसा", "हजेरी", "हाजिरी", "daily", "per day")
-MONTHLY = _words("महीन", "महिन", "पगार महिन", "month")
+AGE_WORD = _words("उम्र", "उमर", "आयु", "वय", "age")
 NAME = re.compile(
     WORD_START
     + "(?:" + "|".join(map(norm, ("मेरा नाम", "माझं नाव", "माझे नाव", "माझ नाव", "my name is"))) + r")\s+(.+)$"

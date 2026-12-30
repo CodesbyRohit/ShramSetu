@@ -15,7 +15,8 @@ from app.audio import sniff_audio
 from app.config import get_settings
 from app.db import get_db
 from app.errors import AppError
-from app.extraction import FieldName, ground, validate_manual
+from app.extraction import FieldName, validate_manual
+from app.grounding import ground
 from app.models import (
     AuthSession,
     Consent,
@@ -341,7 +342,7 @@ def extract_note(
         facts = extractor.extract(transcript, draft.language, target)
     except ProviderError as error:
         raise provider_failure(error, "extract") from None
-    proposals = ground(facts, transcript, draft.language)
+    proposals = ground(facts, transcript, draft.language, target)
 
     draft = drafts.owned_open_draft(db, who, draft_id, lock=True)
     note = next(n for n in draft.notes if n.id == note_id)

@@ -66,7 +66,6 @@ MULTIPLIERS = {norm(k): v for k, v in {
     "सौ": 100, "शंभर": 100, "हज़ार": 1000, "लाख": 100000, "hundred": 100, "thousand": 1000,
 }.items()}
 
-WORD_REST = re.compile(rf"[{WORD}]*")
 TOKEN = re.compile(rf"\d[\d,]*(?:\.\d+)?|[{WORD}]+")
 RANGE_GAP = re.compile(r"^\s*(?:[-–—/]|से|ते|या|किंवा|to|or)?\s*$")
 APPROXIMATE = re.compile("|".join(norm(w) for w in (
@@ -101,6 +100,7 @@ def parse_numbers(text: str, language: str = "hi") -> list[Number]:
     total, current, fraction = Decimal(0), None, None
     start = end = -1
     last_multiplier = None
+    before_current = current_start = fraction_start = -1
 
     def flush() -> None:
         nonlocal total, current, fraction, start, end, last_multiplier
@@ -125,11 +125,12 @@ def parse_numbers(text: str, language: str = "hi") -> list[Number]:
         if token in FRACTIONS:
             if current is not None or fraction is not None:
                 flush()
-            fraction = FRACTIONS[token]
+            fraction, fraction_start = FRACTIONS[token], match.start()
         elif value is not None:
             if current is not None:
                 flush()
             current = value + (fraction or 0)
+            before_current, current_start = end, match.start() if fraction is None else fraction_start
             fraction = None
         elif hundreds is not None:
             if fraction is not None:  # "साडे आठशे" written as two words
@@ -141,7 +142,11 @@ def parse_numbers(text: str, language: str = "hi") -> list[Number]:
         elif token in MULTIPLIERS:
             size = MULTIPLIERS[token]
             if last_multiplier is not None and last_multiplier <= size:
-                flush()
+                if current is None:
+                    flush()
+                else:  # "सात सौ आठ सौ": the 8 belongs to the second number, not to 708
+                    found.append(Number(total, start, before_current))
+                    total, start = Decimal(0), current_start
             if current is None:
                 current = Decimal(1) + (fraction or 0)
                 fraction = None
@@ -155,34 +160,3 @@ def parse_numbers(text: str, language: str = "hi") -> list[Number]:
         end = match.end()
     flush()
     return found
-
-
-@dataclass(frozen=True)
-class Quantity:
-    value: Decimal
-    start: int
-    end: int
-    is_range: bool
-    is_approximate: bool
-
-
-def quantities_before(text: str, unit: re.Pattern[str], language: str) -> list[Quantity]:
-    """Numbers directly followed by a unit word, flagging ranges ("छह-सात साल")."""
-    numbers = parse_numbers(text, language)
-    result = []
-    for match in unit.finditer(text):
-        unit_end = WORD_REST.match(text, match.end()).end()  # quote the whole word, not its stem
-        for i, number in enumerate(numbers):
-            if number.end <= match.start() and not text[number.end : match.start()].strip():
-                previous = numbers[i - 1] if i else None
-                is_range = bool(
-                    previous
-                    and previous.value < number.value
-                    and RANGE_GAP.match(text[previous.end : number.start])
-                )
-                first = previous.start if is_range and previous else number.start
-                lead = text[max(0, first - 14) : first]
-                result.append(Quantity(
-                    number.value, first, unit_end, is_range, bool(APPROXIMATE.search(lead)),
-                ))
-    return result

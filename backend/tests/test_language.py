@@ -2,7 +2,8 @@ from decimal import Decimal
 
 import pytest
 
-from app.extraction import FieldName, Note, ground
+from app.extraction import FieldName
+from app.grounding import ground
 from app.language.numbers import _HINDI, _MARATHI, parse_numbers
 from app.language.text import norm, normalise
 from app.providers.offline_rules import OfflineRulesExtractor
@@ -10,7 +11,7 @@ from app.providers.offline_rules import OfflineRulesExtractor
 
 def heard(text, language="hi", target=None):
     facts = OfflineRulesExtractor().extract(text, language, target)
-    return {p.field: p for p in ground(facts, text, language)}
+    return {p.field: p for p in ground(facts, text, language, target)}
 
 
 @pytest.mark.parametrize("words,language", [(_HINDI, "hi"), (_MARATHI, "mr")])
@@ -31,6 +32,14 @@ def test_spoken_amounts(said, language, value):
 
 def test_two_numbers_stay_separate():
     assert [n.value for n in parse_numbers(norm("पाँच छह"), "hi")] == [5, 6]
+
+
+@pytest.mark.parametrize("said,values", [
+    ("सात सौ आठ सौ", [700, 800]), ("सात सौ साढ़े आठ सौ", [700, 850]), ("एक हज़ार दो हज़ार", [1000, 2000]),
+    ("एक हज़ार दो सौ", [1200]), ("सात सौ आठ", [708]),
+])
+def test_neighbouring_amounts_are_not_merged(said, values):
+    assert [n.value for n in parse_numbers(norm(said), "hi")] == values
 
 
 def test_quotes_keep_original_spelling():
@@ -71,14 +80,14 @@ def test_things_that_must_not_be_recorded():
 
 @pytest.mark.parametrize("said,language", [("सहा-सात वर्षं झाली", "mr"), ("पाँच से छह साल", "hi"), ("पाँच छह साल", "hi")])
 def test_ranges_are_uncertain(said, language):
-    assert heard(said, language)[FieldName.EXPERIENCE].note is Note.RANGE
+    assert heard(said, language)[FieldName.EXPERIENCE].note == "range"
 
 
 def test_approximate_and_conflicting_values_are_uncertain():
     assert not heard("करीब दस साल")[FieldName.EXPERIENCE].certain
     f = heard("मुझे दस साल हो गए। नहीं, बारह साल हो गए।")
     assert FieldName.EXPERIENCE in f
-    assert heard("दस साल काम किया। बारह साल काम किया।")[FieldName.EXPERIENCE].note is Note.MULTIPLE
+    assert heard("दस साल काम किया। बारह साल काम किया।")[FieldName.EXPERIENCE].note == "multiple_values"
 
 
 def test_wage_without_period_is_uncertain():
