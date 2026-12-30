@@ -5,6 +5,7 @@ import { api } from "@/lib/api";
 import { rupees, shortDate, todayInIndia, toPaise } from "@/lib/format";
 import { copy } from "@/lib/i18n";
 import type { Lang, Statement } from "@/lib/types";
+import { ShareRecord } from "./Attest";
 import { Button, inputBox, Row } from "./ui";
 
 type Attempt = (label: string, work: () => Promise<void>) => Promise<boolean>;
@@ -89,6 +90,8 @@ function Register({ s, lang, busy, attempt, onChange }: { s: Statement; lang: La
           <p className="text-soft">{w.perDay(rupees(s.daily_rate_paise))}</p>
           <p data-testid="difference" className={`mt-2 text-3xl leading-snug font-bold ${s.status === "due" ? "text-margin" : ""}`}>{result}</p>
           <p className="text-lg">{w.working(rupees(s.earned_paise), rupees(s.paid_paise))}</p>
+          {/* keyed on the totals, so a code for an older version is not left on screen */}
+          <ShareRecord key={`${s.earned_paise}-${s.paid_paise}-${s.lines.length}`} type="agreement" id={s.id} about={s.employer_name} lang={lang} busy={busy} attempt={attempt} />
         </Row>
         {s.lines.length === 0 && <Row tone="py-3"><p>{w.none}</p></Row>}
         {s.lines.map((line) => (

@@ -14,7 +14,7 @@ def fields(draft):
 
 def test_health(anon):
     assert anon.get("/api/v1/health/live").json() == {"status": "ok"}
-    assert anon.get("/api/v1/health/ready").json() == {"status": "ok", "migration": "0002"}
+    assert anon.get("/api/v1/health/ready").json() == {"status": "ok", "migration": "0003"}
 
 
 def test_speak_review_confirm_retrieve(worker):

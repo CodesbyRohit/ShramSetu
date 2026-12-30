@@ -2,7 +2,7 @@
 
 A daily-wage worker speaks in Hindi or Marathi; ShramSetu turns it into a work profile the worker checks, confirms, controls and can delete. Team RippleEffect, SIIF 2027.
 
-**Status: M1.1, plus the wage register from M2. For offline demonstration only.** Working: record, transcribe, extract, ask for what is missing, review, confirm, save, recover on another phone, and a wage register that works out exactly what is due. **Not built:** employer attestations, job matching, employer screens. **Not verified:** live speech recognition and live AI extraction. **Blocked:** public deployment and any use by real workers ([report](docs/M1.1_REPORT.md), [plan](docs/IMPLEMENTATION_PLAN.md))
+**Status: M1.1 and M2 (wage register, employer confirmation on synthetic data, [review](docs/M2_REVIEW.md)). For offline demonstration only.** Working: record, transcribe, extract, ask for what is missing, review, confirm, save, recover on another phone, and a wage register that works out exactly what is due. **Not built:** job matching. **Not verified:** live speech recognition and live AI extraction. **Blocked:** public deployment and any use by real workers ([report](docs/M1.1_REPORT.md), [plan](docs/IMPLEMENTATION_PLAN.md))
 
 ## What is real and what is simulated
 
@@ -103,7 +103,7 @@ Read [docs/DEPLOYMENT_SECURITY.md](docs/DEPLOYMENT_SECURITY.md) first. `APP_ENV=
 ## Known limits
 
 - Without a recovery code, a profile opens only in the browser that made it, and cannot be restored if lost.
-- Employers can sign in and read a profile through the API with a worker's one-time code. Neither side has screens for it yet. `python -m app.seed` creates a demo employer.
+- Employers answer one shared record at `/employer`. Whole-profile sharing is still API only. `python -m app.seed` creates a demo employer.
 - Marathi copy and the number and trade word lists still need review by native speakers.
 - Reading aloud uses the phone's own voices, so quality varies and some phones have none.
 - No accuracy, onboarding-time or field-trial figures exist yet. The targets are goals, not results.

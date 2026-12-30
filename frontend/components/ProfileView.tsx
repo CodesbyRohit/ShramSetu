@@ -5,6 +5,7 @@ import { show } from "@/lib/format";
 import { api } from "@/lib/api";
 import { copy } from "@/lib/i18n";
 import type { Lang, Profile } from "@/lib/types";
+import { Attestations, ShareRecord } from "./Attest";
 import { Evidence } from "./Review";
 import { Button, Row } from "./ui";
 
@@ -28,6 +29,7 @@ export function ProfileView({ profile, lang, voiceConsent, hasCode, onWages, onS
   const dialog = useRef<HTMLDialogElement>(null);
   const leave = useRef<HTMLDialogElement>(null);
   const [code, setCode] = useState<string | null>(null);
+  const [shares, setShares] = useState(0);
   const safe = hasCode || code !== null;
   const date = new Date(profile.self_reported[0].confirmed_at).toLocaleDateString(`${lang}-IN`, { day: "numeric", month: "long", year: "numeric" });
 
@@ -44,14 +46,12 @@ export function ProfileView({ profile, lang, voiceConsent, hasCode, onWages, onS
               <h3 className="font-semibold text-soft">{c.label[claim.field]}</h3>
               <p className="text-2xl leading-snug font-bold">{show(claim.field, claim.value, lang)}</p>
               <Evidence source={claim.source} c={c} />
+              <ShareRecord type="claim" id={claim.id} about={c.label[claim.field]} lang={lang} busy={busy} attempt={attempt} onShared={() => setShares((n) => n + 1)} />
             </div>
           </Row>
         ))}
       </section>
-      <section aria-labelledby="attested" className="border-2 border-dashed border-soft px-4 py-3">
-        <h2 id="attested" className="text-xl font-bold">{c.attested}</h2>
-        <p>{c.noneAttested}</p>
-      </section>
+      <Attestations lang={lang} busy={busy} attempt={attempt} version={shares} />
       <p>{c.disclaimer}</p>
       <Button className="w-full" onClick={onWages}>{c.wages.open}</Button>
       {voiceConsent ? (

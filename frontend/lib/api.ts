@@ -1,4 +1,4 @@
-import type { Config, Draft, Field, Lang, Me, Note, Profile, Statement, Value } from "./types";
+import type { Config, Decision, Draft, Field, History, Lang, Me, Note, Profile, RecordShare, SharedView, Statement, Value } from "./types";
 
 export class ApiError extends Error {
   constructor(public code: string) {
@@ -52,6 +52,13 @@ export const api = {
     call<Statement>("POST", `/worker/agreements/${id}/payments`, { paid_on, amount_paise }),
   strike: (id: string, kind: "work" | "payment", entry: string) =>
     call<Statement>("POST", `/worker/agreements/${id}/${kind === "work" ? "days" : "payments"}/${entry}/strike`),
+  shareRecord: (subject_type: "claim" | "agreement", subject_id: string) =>
+    call<RecordShare>("POST", "/worker/record-shares", { subject_type, subject_id }),
+  attestations: () => call<History>("GET", "/worker/attestations"),
+  revokeShare: (id: string) => call<void>("DELETE", `/worker/shares/${id}`),
+  employerSignIn: (access_code: string) => call<{ name: string; is_demo: boolean }>("POST", "/auth/employer", { access_code }),
+  viewRecord: (code: string) => call<SharedView>("POST", "/employer/record", { code }),
+  decide: (code: string, decision: Decision) => call<SharedView>("POST", "/employer/record/decision", { code, decision }),
   deleteEverything: () => call<void>("DELETE", "/worker/me"),
   newDraft: () => call<Draft>("POST", "/worker/drafts"),
   sendVoice: (draftId: string, audio: Blob, target: Field | null, scenario: string | null) => {

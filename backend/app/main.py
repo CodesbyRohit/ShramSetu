@@ -10,7 +10,7 @@ from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app import drafts, wages
+from app import attestations, drafts, wages
 from app.audio import sniff_audio
 from app.config import get_settings
 from app.db import get_db
@@ -460,6 +460,7 @@ def read_shared_profile(
     check_guess_limit(db)
     grant = db.scalar(select(ShareGrant).where(
         ShareGrant.code_hash == digest(body.code), ShareGrant.revoked_at.is_(None), ShareGrant.expires_at > now(),
+        ShareGrant.subject_type.is_(None),  # a one-record code never opens the whole profile
     ).with_for_update())
     if grant is None or grant.employer_id not in (None, who.id):
         record_wrong_code(db)
@@ -481,6 +482,7 @@ def sign_out(
 
 
 api.include_router(wages.router)
+api.include_router(attestations.router)
 
 
 # --- application --------------------------------------------------------------------------

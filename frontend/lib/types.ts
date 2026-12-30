@@ -49,3 +49,31 @@ export type Config = {
   consent_text_version: string;
   scenarios: { id: string; language: Lang; title: string }[];
 };
+
+export type Decision = "confirmed" | "disputed" | "declined";
+export type SharedRecord = {
+  field?: Field;
+  value?: Value;
+  employer_name?: string;
+  daily_rate_paise?: number;
+  starts_on?: string;
+  earned_paise?: number;
+  paid_paise?: number;
+  difference_paise?: number;
+  lines?: { id: string; on: string; kind: "work" | "payment"; halves: number | null; paise: number }[];
+};
+export type RecordShare = { id: string; code: string | null };
+export type SharedView = { subject_type: "claim" | "agreement"; record: SharedRecord; decision: Decision | null };
+export type History = {
+  shares: RecordShare[];
+  attestations: {
+    id: string;
+    subject_type: "claim" | "agreement";
+    record: SharedRecord;
+    decision: Decision;
+    employer_name: string;
+    demo_employer: boolean;
+    decided_at: string;
+    current: boolean;
+  }[];
+};

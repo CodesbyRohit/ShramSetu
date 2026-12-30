@@ -183,6 +183,29 @@ class ShareGrant(Base):
     created_at: Mapped[datetime] = mapped_column(default=now)
     expires_at: Mapped[datetime]
     revoked_at: Mapped[datetime | None]
+    # All null: the whole confirmed profile, read-only. Set: one record, which may be attested.
+    subject_type: Mapped[str | None] = mapped_column(String(16))
+    subject_id: Mapped[uuid.UUID | None]
+    subject_version: Mapped[str | None] = mapped_column(String(64))
+
+
+class Attestation(Base):
+    """One employer's answer about one version of one record. Never edited."""
+
+    __tablename__ = "attestations"
+    __table_args__ = (CheckConstraint("decision in ('confirmed','disputed','declined')", name="decision"),)
+    id: Mapped[uuid.UUID] = pk()
+    worker_id: Mapped[uuid.UUID] = worker_fk()
+    share_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("share_grants.id", ondelete="CASCADE"), unique=True)
+    employer_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("employers.id", ondelete="SET NULL"))
+    employer_name: Mapped[str] = mapped_column(String(120))
+    demo_employer: Mapped[bool]
+    subject_type: Mapped[str] = mapped_column(String(16))
+    subject_id: Mapped[uuid.UUID]
+    subject_version: Mapped[str] = mapped_column(String(64))
+    record: Mapped[dict[str, Any]]
+    decision: Mapped[str] = mapped_column(String(16))
+    decided_at: Mapped[datetime] = mapped_column(default=now)
 
 
 class AuditEvent(Base):

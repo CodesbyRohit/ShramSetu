@@ -3,7 +3,7 @@ from fastapi.routing import APIRoute
 from sqlalchemy import select, text, update
 from sqlalchemy.exc import DBAPIError
 
-from app import wages
+from app import attestations, wages
 from app.main import api
 from app.models import AuditEvent, AuthSession, Consent, ShareGrant, now
 from app.providers.fixture import FixtureSpeechToText
@@ -14,7 +14,8 @@ ID = "00000000-0000-0000-0000-000000000000"
 ROUTES = [
     (method, prefix + route.path.format(draft_id=ID, note_id=ID, share_id=ID, field="name", agreement_id=ID,
                                         entry_id=ID, kind="days"))
-    for prefix, routes in (("", api.routes), ("/api/v1", wages.router.routes)) for route in routes
+    for prefix, routes in (
+        ("", api.routes), ("/api/v1", wages.router.routes), ("/api/v1", attestations.router.routes)) for route in routes
     if isinstance(route, APIRoute) for method in route.methods
 ]
 WORKER_ROUTES = [r for r in ROUTES if r[1].startswith("/api/v1/worker/")]
