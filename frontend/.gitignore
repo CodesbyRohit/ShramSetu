@@ -43,3 +43,6 @@ next-env.d.ts
 /e2e/.audio/
 /test-results/
 /playwright-report/
+# Written by `next dev`
+/AGENTS.md
+/CLAUDE.md
