@@ -10,7 +10,7 @@ from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app import drafts
+from app import drafts, wages
 from app.audio import sniff_audio
 from app.config import get_settings
 from app.db import get_db
@@ -41,6 +41,8 @@ from app.schemas import (
     ExtractOut,
     NoteOut,
     ProfileOut,
+    RecoverIn,
+    RecoveryCodeOut,
     RedeemIn,
     SettleIn,
     ShareOut,
@@ -53,7 +55,10 @@ from app.security import (
     COOKIE,
     Principal,
     audit,
+    check_guess_limit,
     digest,
+    new_recovery_code,
+    record_wrong_code,
     require_employer,
     require_worker,
     start_session,
@@ -116,6 +121,9 @@ def start_worker(
 ) -> WorkerOut:
     """Nothing is stored about a worker before this call, and it requires both consents."""
     shown = check_consent_is_current(body.consent, asr, extractor)
+    recent = db.scalar(select(func.count()).select_from(Worker).where(Worker.created_at > now() - timedelta(hours=1)))
+    if recent >= get_settings().max_new_workers_per_hour:
+        raise AppError(429, "busy", "Too many new profiles this hour.")
     worker = Worker(id=uuid.uuid4(), language=body.language)
     db.add(worker)
     db.flush()
@@ -132,12 +140,43 @@ def start_worker(
 
 @api.post("/auth/employer")
 def sign_in_employer(body: EmployerSignIn, response: Response, db: Session = Depends(get_db)) -> dict:
+    check_guess_limit(db)
     employer = db.scalar(select(Employer).where(Employer.access_code_hash == digest(body.access_code)))
     if employer is None:
+        record_wrong_code(db)
         raise AppError(401, "bad_access_code", "Access code not recognised.")
     start_session(db, response, employer_id=employer.id)
     db.commit()
     return {"name": employer.name, "is_demo": employer.is_demo}
+
+
+@api.post("/auth/worker/recover")
+def recover_worker(
+    body: RecoverIn, response: Response, db: Session = Depends(get_db),
+    asr: SpeechToText = Depends(get_speech_to_text), extractor: FactExtractor = Depends(get_extractor),
+) -> WorkerOut:
+    """New phone or lost phone: opens the profile here and signs out everywhere else."""
+    check_guess_limit(db)
+    digits = "".join(str(int(c)) for c in body.code if c.isdecimal())  # accepts Devanagari digits and spaces
+    worker = db.scalar(select(Worker).where(Worker.recovery_hash == digest(digits)))
+    if worker is None:
+        record_wrong_code(db)
+        raise AppError(401, "bad_recovery_code", "Recovery code not recognised.")
+    db.execute(delete(AuthSession).where(AuthSession.worker_id == worker.id))
+    audit(db, Principal("worker", worker.id), worker.id, "account_recovered")
+    start_session(db, response, worker_id=worker.id)
+    db.commit()
+    return worker_out(db, worker, recipients(asr, extractor))
+
+
+@api.post("/worker/recovery-code", status_code=201)
+def make_recovery_code(who: Principal = Depends(require_worker), db: Session = Depends(get_db)) -> RecoveryCodeOut:
+    """Making a new code cancels the old one."""
+    code = new_recovery_code()
+    db.get_one(Worker, who.id).recovery_hash = digest(code)
+    audit(db, who, who.id, "recovery_code_created")
+    db.commit()
+    return RecoveryCodeOut(code=code)
 
 
 # --- worker -------------------------------------------------------------------------------
@@ -181,7 +220,8 @@ def has_voice_consent(db: Session, worker_id: uuid.UUID, needed: list[str]) -> b
 def worker_out(db: Session, worker: Worker, needed: list[str]) -> WorkerOut:
     draft = db.scalar(select(Draft).where(Draft.worker_id == worker.id, Draft.status == "open"))
     return WorkerOut(
-        language=worker.language, voice_consent=has_voice_consent(db, worker.id, needed),
+        language=worker.language, has_recovery_code=worker.recovery_hash is not None,
+        voice_consent=has_voice_consent(db, worker.id, needed),
         draft=draft_out(draft) if draft else None, profile=profile_out(db, worker.id),
     )
 
@@ -262,6 +302,11 @@ def check_daily_limit(db: Session, who: Principal) -> None:
         VoiceNote.worker_id == who.id, VoiceNote.created_at > now() - timedelta(days=1),
     ))
     if used >= get_settings().max_notes_per_day:
+        raise AppError(429, "daily_limit", "Daily limit reached. Try again tomorrow.")
+    everyone = db.scalar(select(func.count()).select_from(VoiceNote).where(
+        VoiceNote.created_at > now() - timedelta(days=1), VoiceNote.simulated.is_(False),
+    ))
+    if everyone >= get_settings().max_notes_per_day_total:
         raise AppError(429, "daily_limit", "Daily limit reached. Try again tomorrow.")
 
 
@@ -412,10 +457,12 @@ def read_shared_profile(
     body: RedeemIn, who: Principal = Depends(require_employer), db: Session = Depends(get_db),
 ) -> ProfileOut:
     """Read-only. The first employer to use a code is the only one who can use it again."""
+    check_guess_limit(db)
     grant = db.scalar(select(ShareGrant).where(
         ShareGrant.code_hash == digest(body.code), ShareGrant.revoked_at.is_(None), ShareGrant.expires_at > now(),
     ).with_for_update())
     if grant is None or grant.employer_id not in (None, who.id):
+        record_wrong_code(db)
         raise AppError(404, "not_found", "This code is not valid.")
     grant.employer_id = who.id
     audit(db, who, grant.worker_id, "profile_viewed", share_id=str(grant.id))
@@ -433,13 +480,20 @@ def sign_out(
     response.delete_cookie(COOKIE, path="/")
 
 
+api.include_router(wages.router)
+
+
 # --- application --------------------------------------------------------------------------
 
 
 def create_app() -> FastAPI:
     get_speech_to_text()  # fail at start-up, not on the first worker, if a key is missing
     get_extractor()
-    app = FastAPI(title="ShramSetu API", version="0.1.0")
+    production = get_settings().app_env == "production"
+    app = FastAPI(
+        title="ShramSetu API", version="0.1.1",
+        **({"docs_url": None, "redoc_url": None, "openapi_url": None} if production else {}),
+    )
     app.include_router(api)
 
     def body(code: str, message: str) -> dict:
@@ -457,6 +511,15 @@ def create_app() -> FastAPI:
     @app.exception_handler(IntegrityError)
     def conflict(_: Request, error: IntegrityError):
         return JSONResponse(body("conflict", "Another change happened first. Try again."), 409)
+
+    @app.middleware("http")
+    async def limits(request: Request, call_next):
+        size = request.headers.get("content-length", "0")
+        if not size.isdigit() or int(size) > get_settings().max_audio_bytes + 100_000:
+            return JSONResponse(body("audio_too_large", "The request is too large."), 413)
+        response = await call_next(request)
+        response.headers["cache-control"] = "no-store"
+        return response
 
     return app
 

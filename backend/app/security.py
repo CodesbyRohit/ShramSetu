@@ -1,24 +1,43 @@
 import hashlib
+import hmac
 import secrets
 import uuid
 from dataclasses import dataclass
 from datetime import timedelta
 
 from fastapi import Cookie, Depends, Response
-from sqlalchemy import select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.db import get_db
 from app.errors import AppError
-from app.models import AuditEvent, AuthSession, now
+from app.models import AuditEvent, AuthSession, WrongCode, now
 
 COOKIE = "shramsetu_session"
 
 
 def digest(secret: str) -> str:
-    """All our secrets are random and high-entropy, so a plain SHA-256 is enough."""
-    return hashlib.sha256(secret.encode()).hexdigest()
+    """Keyed hash: a stolen database alone cannot be used to test guesses of the shorter codes."""
+    return hmac.new(get_settings().app_secret.get_secret_value().encode(), secret.encode(), hashlib.sha256).hexdigest()
+
+
+def new_recovery_code() -> str:
+    """16 digits (53 bits): easy to read out and write down, too many to guess online."""
+    return f"{secrets.randbelow(10**16):016d}"
+
+
+def check_guess_limit(db: Session) -> None:
+    """Shared by every code box. Counts the whole installation, because addresses are easy to change."""
+    recent = db.scalar(select(func.count()).select_from(WrongCode).where(WrongCode.at > now() - timedelta(minutes=15)))
+    if recent >= get_settings().max_wrong_codes_per_15_min:
+        raise AppError(429, "too_many_attempts", "Too many wrong codes. Wait 15 minutes.")
+
+
+def record_wrong_code(db: Session) -> None:
+    db.execute(delete(WrongCode).where(WrongCode.at < now() - timedelta(days=1)))
+    db.add(WrongCode())
+    db.commit()
 
 
 def start_session(db: Session, response: Response, *, worker_id=None, employer_id=None) -> None:

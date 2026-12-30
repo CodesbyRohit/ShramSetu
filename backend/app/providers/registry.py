@@ -11,7 +11,7 @@ from app.providers.offline_rules import OfflineRulesExtractor
 def get_speech_to_text() -> SpeechToText:
     s = get_settings()
     if s.asr_provider == "gemini":
-        return GeminiSpeechToText(s.gemini_api_key.get_secret_value(), s.gemini_asr_model)
+        return GeminiSpeechToText(s.gemini_api_key.get_secret_value(), s.gemini_asr_model, base_url=s.gemini_base_url)
     if s.asr_provider == "sarvam":
         return SarvamSpeechToText(s.sarvam_api_key.get_secret_value(), s.sarvam_model)
     return FixtureSpeechToText()
@@ -21,7 +21,8 @@ def get_speech_to_text() -> SpeechToText:
 def get_extractor() -> FactExtractor:
     s = get_settings()
     if s.extraction_provider == "gemini":
-        return GeminiFactExtractor(s.gemini_api_key.get_secret_value(), s.gemini_extraction_model)
+        key = s.gemini_api_key.get_secret_value()
+        return GeminiFactExtractor(key, s.gemini_extraction_model, base_url=s.gemini_base_url)
     return OfflineRulesExtractor()
 
 

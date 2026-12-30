@@ -3,6 +3,7 @@ from fastapi.routing import APIRoute
 from sqlalchemy import select, text, update
 from sqlalchemy.exc import DBAPIError
 
+from app import wages
 from app.main import api
 from app.models import AuditEvent, AuthSession, Consent, ShareGrant, now
 from app.providers.fixture import FixtureSpeechToText
@@ -11,15 +12,17 @@ from tests.conftest import code_of
 
 ID = "00000000-0000-0000-0000-000000000000"
 ROUTES = [
-    (method, route.path.format(draft_id=ID, note_id=ID, share_id=ID, field="name"))
-    for route in api.routes if isinstance(route, APIRoute) for method in route.methods
+    (method, prefix + route.path.format(draft_id=ID, note_id=ID, share_id=ID, field="name", agreement_id=ID, entry_id=ID,
+                                        kind="days"))
+    for prefix, routes in (("", api.routes), ("/api/v1", wages.router.routes)) for route in routes
+    if isinstance(route, APIRoute) for method in route.methods
 ]
-WORKER_ROUTES = [r for r in ROUTES if "/worker/" in r[1]]
+WORKER_ROUTES = [r for r in ROUTES if r[1].startswith("/api/v1/worker/")]
 EMPLOYER_ROUTES = [r for r in ROUTES if "/employer/" in r[1]]
 
 
 def test_route_lists_are_not_empty():
-    assert len(WORKER_ROUTES) >= 9 and len(EMPLOYER_ROUTES) >= 1
+    assert len(WORKER_ROUTES) >= 16 and len(EMPLOYER_ROUTES) >= 1
 
 
 @pytest.mark.parametrize("method,path", WORKER_ROUTES + EMPLOYER_ROUTES)

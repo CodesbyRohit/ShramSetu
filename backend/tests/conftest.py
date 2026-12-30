@@ -32,7 +32,7 @@ def clean(migrated):
     yield
     app.dependency_overrides.clear()
     with get_engine().begin() as c:
-        c.execute(text("truncate workers, employers, audit_events cascade"))
+        c.execute(text("truncate workers, employers, audit_events, wrong_codes cascade"))
 
 
 @pytest.fixture

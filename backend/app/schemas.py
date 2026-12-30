@@ -29,6 +29,14 @@ class EmployerSignIn(In):
     access_code: str = Field(min_length=8, max_length=128)
 
 
+class RecoverIn(In):
+    code: str = Field(min_length=16, max_length=40)
+
+
+class RecoveryCodeOut(BaseModel):
+    code: str  # shown once; only a hash is kept
+
+
 class TextNoteIn(In):
     text: str = Field(min_length=1, max_length=2000)
     target_field: FieldName | None = None
@@ -114,6 +122,7 @@ class ProfileOut(BaseModel):
 class WorkerOut(BaseModel):
     language: Language
     voice_consent: bool
+    has_recovery_code: bool
     draft: DraftOut | None
     profile: ProfileOut | None
 

@@ -19,8 +19,8 @@ NAME = "डेमो बिल्डर्स (Demo Builders, synthetic)"
 
 def seed(db: Session, code: str | None = None) -> str:
     code = code or secrets.token_urlsafe(12)
-    if len(code) < 8:
-        raise SystemExit("DEMO_EMPLOYER_CODE must be at least 8 characters")
+    if len(code) < 16:
+        raise SystemExit("DEMO_EMPLOYER_CODE must be at least 16 characters")
     employer = db.scalar(select(Employer).where(Employer.name == NAME)) or Employer(name=NAME, is_demo=True)
     employer.access_code_hash = digest(code)
     db.add(employer)

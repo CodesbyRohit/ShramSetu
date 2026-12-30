@@ -14,6 +14,7 @@ import json
 import httpx
 from pydantic import BaseModel, ValidationError
 
+from app.config import GEMINI_URL
 from app.extraction import Fact, FactList, FieldName
 from app.language.lexicon import SkillCode
 from app.providers.base import AudioClip, ProviderError, ProviderErrorKind, Transcription
@@ -43,9 +44,8 @@ def _post(client: httpx.Client, url: str, **kwargs) -> dict:
 
 
 class _Gemini:
-    BASE = "https://generativelanguage.googleapis.com/v1beta/models"
-
-    def __init__(self, api_key: str, model: str, client: httpx.Client | None = None):
+    def __init__(self, api_key: str, model: str, client: httpx.Client | None = None, base_url: str = GEMINI_URL):
+        self._base = base_url
         self._key = api_key
         self.model = model
         self._client = client or httpx.Client(timeout=TIMEOUT)
@@ -53,7 +53,7 @@ class _Gemini:
     def _generate(self, system: str, parts: list[dict], schema: dict) -> str:
         body = _post(
             self._client,
-            f"{self.BASE}/{self.model}:generateContent",
+            f"{self._base}/models/{self.model}:generateContent",
             headers={"x-goog-api-key": self._key},
             json={
                 "systemInstruction": {"parts": [{"text": system}]},

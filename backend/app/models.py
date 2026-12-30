@@ -1,5 +1,5 @@
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Any
 
 from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, MetaData, String, Text, UniqueConstraint, text
@@ -35,7 +35,16 @@ class Worker(Base):
     __table_args__ = (CheckConstraint("language in ('hi','mr')", name="language"),)
     id: Mapped[uuid.UUID] = pk()
     language: Mapped[str] = mapped_column(String(2))
+    recovery_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
     created_at: Mapped[datetime] = mapped_column(default=now)
+
+
+class WrongCode(Base):
+    """One row per failed code entry, to slow down guessing. Holds no code and no address."""
+
+    __tablename__ = "wrong_codes"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    at: Mapped[datetime] = mapped_column(default=now, index=True)
 
 
 class Employer(Base):
@@ -187,3 +196,46 @@ class AuditEvent(Base):
     worker_id: Mapped[uuid.UUID] = mapped_column(index=True)  # deliberately not a foreign key: survives deletion
     action: Mapped[str] = mapped_column(String(48))
     detail: Mapped[dict[str, Any]] = mapped_column(default=dict)
+
+
+class WageAgreement(Base):
+    """What the worker says was agreed. Never edited: a new rate is a new agreement."""
+
+    __tablename__ = "wage_agreements"
+    __table_args__ = (CheckConstraint("daily_rate_paise > 0 and mod(daily_rate_paise, 50) = 0", name="rate"),)
+    id: Mapped[uuid.UUID] = pk()
+    worker_id: Mapped[uuid.UUID] = worker_fk()
+    employer_name: Mapped[str] = mapped_column(String(80))
+    daily_rate_paise: Mapped[int]
+    starts_on: Mapped[date]
+    created_at: Mapped[datetime] = mapped_column(default=now)
+    days: Mapped[list["WorkDay"]] = relationship(cascade="all, delete-orphan")
+    payments: Mapped[list["WagePayment"]] = relationship(cascade="all, delete-orphan")
+
+
+class WorkDay(Base):
+    """Mistakes are struck out (voided), like in a paper register, not erased."""
+
+    __tablename__ = "work_days"
+    __table_args__ = (
+        CheckConstraint("halves between 1 and 4", name="halves"),
+        Index("uq_work_days_active", "agreement_id", "worked_on", unique=True,
+              postgresql_where=text("voided_at is null")),
+    )
+    id: Mapped[uuid.UUID] = pk()
+    agreement_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("wage_agreements.id", ondelete="CASCADE"), index=True)
+    worked_on: Mapped[date]
+    halves: Mapped[int]
+    created_at: Mapped[datetime] = mapped_column(default=now)
+    voided_at: Mapped[datetime | None]
+
+
+class WagePayment(Base):
+    __tablename__ = "wage_payments"
+    __table_args__ = (CheckConstraint("amount_paise > 0", name="amount"),)
+    id: Mapped[uuid.UUID] = pk()
+    agreement_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("wage_agreements.id", ondelete="CASCADE"), index=True)
+    paid_on: Mapped[date]
+    amount_paise: Mapped[int]
+    created_at: Mapped[datetime] = mapped_column(default=now)
+    voided_at: Mapped[datetime | None]
