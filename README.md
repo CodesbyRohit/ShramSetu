@@ -1,8 +1,31 @@
 # ShramSetu
 
-A daily-wage worker speaks in Hindi or Marathi; ShramSetu turns it into a work profile the worker checks, confirms, controls and can delete. Team RippleEffect, SIIF 2027.
+**Voice-first work records, wage transparency and local job discovery for daily-wage workers.** A Hindi/Marathi prototype by Team RippleEffect, shortlisted for Round 2 of Bharat AI Launchpad — SIIF 2027.
 
-**Status: M1.1, M2 (wage register, employer confirmation, [review](docs/M2_REVIEW.md)) and M3 (job discovery on synthetic listings, [review](docs/M3_REVIEW.md)). For offline demonstration only.** Working: record, transcribe, extract, ask for what is missing, review, confirm, save, recover on another phone, and a wage register that works out exactly what is due. **Not verified:** live speech recognition and live AI extraction. **Blocked:** public deployment and any use by real workers ([report](docs/M1.1_REPORT.md), [plan](docs/IMPLEMENTATION_PLAN.md))
+## Prototype at a glance
+
+- **Worker-controlled work profile:** record or type a description, review extracted facts, confirm the record and recover or delete the profile.
+- **Wage register:** track daily rates, days worked and payments; calculate the outstanding amount with exact arithmetic.
+- **Employer attestation:** share an individual record, request a confirmation or dispute, and retain version-specific history.
+- **Job discovery:** browse fictional local listings, understand rule-based match reasons, and express or withdraw interest. This is not automated hiring or worker ranking.
+
+## Milestone tracker
+
+| Milestone | Status | Delivered |
+|---|---|---|
+| M0 — Foundation | Complete | Scope, architecture, data model and implementation plan. |
+| M1 — Voice profile | Complete (offline demo) | Hindi/Marathi record-to-reviewed-profile flow, consent and role separation. Live speech is not validated. |
+| M1.1 — Grounding and recovery | Complete (offline demo) | Parser fixes, evidence checks, recovery, typed wage register and evaluation fixtures. |
+| M2 — Wage verification | Complete (offline demo) | Scoped share codes, employer confirmation/dispute and worker-visible history. |
+| M3 — Job discovery | Complete (offline demo) | 14 synthetic jobs, transparent matching, opt-in interest and withdrawal, demo employer listing management. |
+| M4 — Evaluation and hardening | Pending | Live Hindi/Marathi validation, native-speaker review, real-phone testing and security readiness. |
+| M5 — Submission packaging | Pending | Jury-accessible demo, technical note, demo video and final submission. |
+
+**Verified M3 CI:** [GitHub Actions test job](https://github.com/CodesbyRohit/ShramSetu/actions/runs/52912323339/job/163812507556) succeeded at commit `23fb96c` in 3m 19s (one non-blocking actions-runtime warning). The recorded fresh-clone test report lists 372 backend tests, 19 frontend unit tests and 22 passing browser journeys.
+
+**Important:** Speech recognition is simulated by default; real provider calls and AI extraction have not been validated. Job listings and employers are fictional. Public deployment and use by real workers remain blocked. There are no real-world accuracy or onboarding-time measurements yet.
+
+**Technical evidence:** [Implementation plan](docs/IMPLEMENTATION_PLAN.md) · [M1.1 report](docs/M1.1_REPORT.md) · [M2 review](docs/M2_REVIEW.md) · [M3 review](docs/M3_REVIEW.md) · [Deployment security](docs/DEPLOYMENT_SECURITY.md)
 
 ## What is real and what is simulated
 
