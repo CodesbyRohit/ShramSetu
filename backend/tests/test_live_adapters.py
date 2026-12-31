@@ -6,6 +6,7 @@ import httpx
 import pytest
 from pydantic import ValidationError
 
+from app.audio import sniff_audio
 from app.config import Settings
 from app.providers.base import AudioClip, ProviderError, ProviderErrorKind
 from app.providers.live import GeminiFactExtractor, GeminiSpeechToText, SarvamSpeechToText
@@ -39,7 +40,8 @@ def test_gemini_transcription_request_and_response():
     assert request.headers["x-goog-api-key"] == "k-123" and "k-123" not in str(request.url)
     sent = json.loads(request.content)
     assert sent["contents"][0]["parts"][1]["inline_data"]["mime_type"] == "audio/webm"
-    assert sent["generationConfig"]["responseFormat"]["text"]["mimeType"] == "application/json"
+    assert sent["generationConfig"]["responseMimeType"] == "application/json"
+    assert "responseJsonSchema" in sent["generationConfig"]
 
 
 def test_gemini_no_speech_wins_over_hallucinated_text():
@@ -77,6 +79,22 @@ def test_sarvam_request_and_response():
     assert b'name="language_code"' in seen[0].content and b"hi-IN" in seen[0].content
 
 
+@pytest.mark.parametrize("head,filename,mime", [
+    (b"\x00\x00\x00\x20ftypM4A ", "clip.m4a", "audio/mp4"),
+    (b"\x1aE\xdf\xa3", "clip.webm", "audio/webm"),
+    (b"RIFF\x00\x00\x00\x00WAVE", "clip.wav", "audio/wav"),
+    (b"OggS", "clip.ogg", "audio/ogg"),
+    (b"ID3", "clip.mp3", "audio/mpeg"),
+])
+def test_sarvam_upload_names_the_file_by_what_it_contains(head, filename, mime):
+    data = head + b"0" * 300
+    seen = []
+    adapter = SarvamSpeechToText("k", "saaras:v4", client(body={"transcript": "x"}, seen=seen))
+    adapter.transcribe(AudioClip(data, sniff_audio(data), "hi"), None, None)
+    part = f'name="file"; filename="{filename}"\r\nContent-Type: {mime}\r\n\r\n'.encode()
+    assert part + data in seen[0].content
+
+
 @pytest.mark.parametrize("status,kind", [
     (400, ProviderErrorKind.REJECTED), (402, ProviderErrorKind.QUOTA), (403, ProviderErrorKind.REJECTED),
     (429, ProviderErrorKind.QUOTA), (500, ProviderErrorKind.UNAVAILABLE), (503, ProviderErrorKind.UNAVAILABLE),
@@ -99,3 +117,17 @@ def test_network_failure():
 def test_live_mode_without_a_key_refuses_to_start(chosen):
     with pytest.raises(ValidationError, match="API_KEY is required"):
         Settings(_env_file=None, **chosen)
+
+
+def test_gemini_extraction_uses_simplified_schema_and_strict_local_validation():
+    seen = []
+    adapter = GeminiFactExtractor("k", "m", client(body=gemini_says({"facts": []}), seen=seen))
+    assert adapter.extract("fictional test", "hi", None) == []
+    cfg = json.loads(seen[0].content)["generationConfig"]
+    arr = cfg["responseJsonSchema"]["properties"]["facts"]
+    assert "maxItems" not in arr
+    assert arr["items"]["properties"]["skill_code"] == {"type": "string"}
+    bad = {"field": "skill", "value": "x", "unit": "none", "skill_code": "invalid-code",
+           "evidence": "x", "certain": True}
+    with pytest.raises(ProviderError):
+        GeminiFactExtractor("k", "m", client(body=gemini_says({"facts": [bad]}))).extract("x", "hi", None)

@@ -6,7 +6,7 @@
 
 | Gate | Status |
 |---|---|
-| Live Hindi and Marathi speech recognition | **BLOCKED**: no key, no recordings, provider hosts blocked from the build workspace |
+| Live Hindi and Marathi speech recognition | **PENDING**: one acted Hindi ASR smoke test only (below) |
 | Native-speaker language review | **BLOCKED**: review pack ready, no line reviewed |
 | Real Android phone, microphone, HTTPS | **BLOCKED**: no phone, no HTTPS host |
 | Security and reliability tests | Verified locally, with the limits below |
@@ -16,7 +16,13 @@
 
 ## Live speech
 
-No recording was sent anywhere. There are no measured figures for speech accuracy, word error rate or latency.
+**One Hindi ASR smoke test, reported by the user on 31 December 2026.** An acted M4A recording from Windows Sound Recorder, sent to Sarvam in a direct HTTP request with its `.m4a` name and `audio/mp4`, returned HTTP 200 and a correct Hindi transcript. This verifies speech recognition for that one clip and nothing else.
+
+The same kind of file failed with HTTP 400 through `app.check_live`, because the adapter sent it as `clip` with `audio/m4a`. The adapter now sends a matching file name and type. The fix is tested against a stand-in; **the corrected adapter was re-run successfully against Sarvam.**
+
+Still pending: extraction, grounding and worker confirmation on live text, Marathi, and the full evaluation. There are no measured figures for accuracy, word error rate or latency.
+
+Earlier, from the build workspace, no recording was sent anywhere:
 
 - `backend/.env` did not exist and no provider variable was set. `check_live models` reports both keys missing.
 - The workspace network refused `generativelanguage.googleapis.com` and `api.sarvam.ai`.
@@ -104,3 +110,8 @@ No test failed in the final run. The stand-in provider is a local script: it tes
 3. In fixture or live mode, try: allow and deny the microphone, record, lock the screen mid-recording, airplane mode then resend, large font, TalkBack.
 
 This tests the real phone and microphone, **not HTTPS**. The HTTPS check needs an approved host and stays open.
+
+
+### M4.1 live provider fixes
+
+Live Hindi ASR succeeds through the fixed Sarvam adapter. Gemini returned HTTP 200 with a simplified schema in an isolated text-only diagnostic; integrated extraction returned HTTP 503 on retry. All 28 isolated adapter tests passed. Marathi, full live evaluation, native-speaker review and real-phone testing remain pending.

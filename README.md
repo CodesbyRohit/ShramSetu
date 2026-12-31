@@ -18,14 +18,14 @@
 | M1.1 — Grounding and recovery | Complete (offline demo) | Parser fixes, evidence checks, recovery, typed wage register and evaluation fixtures. |
 | M2 — Wage verification | Complete (offline demo) | Scoped share codes, employer confirmation/dispute and worker-visible history. |
 | M3 — Job discovery | Complete (offline demo) | 14 synthetic jobs, transparent matching, opt-in interest and withdrawal, demo employer listing management. |
-| M4 — Evaluation and hardening | Partial | Hardening and review materials done. Live Hindi/Marathi validation, native-speaker review and real-phone testing are blocked. See [M4 review](docs/M4_REVIEW.md). |
+| M4 — Evaluation and hardening | Partial | Hardening and review materials done. Live Hindi/Marathi validation (one Hindi ASR smoke test so far), native-speaker review and real-phone testing are pending. See [M4 review](docs/M4_REVIEW.md). |
 | M5 — Submission packaging | Pending | Jury-accessible demo, technical note, demo video and final submission. |
 
 **Verified M3 CI:** [GitHub Actions test job](https://github.com/CodesbyRohit/ShramSetu/actions/runs/52912323339/job/163812507556) succeeded at commit `23fb96c` in 3m 19s (one non-blocking actions-runtime warning). The recorded fresh-clone test report lists 372 backend tests, 19 frontend unit tests and 22 passing browser journeys.
 
 **Verified M4 partial CI:** [GitHub Actions test job](https://github.com/CodesbyRohit/ShramSetu/actions/runs/52916436064/job/163825962094) succeeded at commit `311e1e2`, including backend, frontend and browser journeys. The fresh-clone [M4 report](docs/M4_REVIEW.md) records 381 backend tests (96% coverage), 19 frontend unit tests and 25 browser journeys passed. Live Hindi/Marathi speech, native-speaker review and real-phone testing remain blocked.
 
-**Important:** Speech recognition is simulated by default; real provider calls and AI extraction have not been validated. Job listings and employers are fictional. Public deployment and use by real workers remain blocked. There are no real-world accuracy or onboarding-time measurements yet.
+**Important:** Speech recognition is simulated by default; one acted Hindi ASR test passed, but production/live validation is incomplete. Job listings and employers are fictional. Public deployment and use by real workers remain blocked. There are no real-world accuracy or onboarding-time measurements yet.
 
 **Technical evidence:** [Implementation plan](docs/IMPLEMENTATION_PLAN.md) · [M1.1 report](docs/M1.1_REPORT.md) · [M2 review](docs/M2_REVIEW.md) · [M3 review](docs/M3_REVIEW.md) · [M4 review](docs/M4_REVIEW.md) · [Deployment security](docs/DEPLOYMENT_SECURITY.md)
 
@@ -41,7 +41,7 @@
 | Wage register and difference | Real, whole-number arithmetic, typed entry | Same |
 | Job matching | Real, fixed rules, not AI. **The listings and employers are invented.** | Same |
 
-The Gemini and Sarvam adapters are tested against the documented response formats. **They have not been run against the live services.** If a live service fails, the worker sees an error; simulated text is never substituted.
+The Gemini and Sarvam adapters are tested against the documented response formats. **Live Hindi ASR succeeds through the fixed Sarvam adapter. Gemini returned HTTP 200 with a simplified schema in an isolated text-only diagnostic; integrated extraction returned HTTP 503 on retry. All 28 isolated adapter tests passed. Marathi, full live evaluation, native-speaker review and real-phone testing remain pending.** If a live service fails, the worker sees an error; simulated text is never substituted.
 
 ## Run it
 

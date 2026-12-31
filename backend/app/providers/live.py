@@ -59,7 +59,8 @@ class _Gemini:
                 "systemInstruction": {"parts": [{"text": system}]},
                 "contents": [{"role": "user", "parts": parts}],
                 "generationConfig": {
-                    "responseFormat": {"text": {"mimeType": "application/json", "schema": schema}},
+                    "responseMimeType": "application/json",
+                    "responseJsonSchema": schema,
                 },
             },
         )
@@ -117,14 +118,13 @@ FACT_SCHEMA = {
     "properties": {
         "facts": {
             "type": "array",
-            "maxItems": 30,
             "items": {
                 "type": "object",
                 "properties": {
                     "field": {"type": "string", "enum": ["name", "skill", "experience", "location", "daily_wage"]},
                     "value": {"type": "string"},
                     "unit": {"type": "string", "enum": ["years", "months", "rupees", "none"]},
-                    "skill_code": {"type": "string", "enum": [*(s.value for s in SkillCode), "none"]},
+                    "skill_code": {"type": "string"},
                     "evidence": {"type": "string"},
                     "certain": {"type": "boolean"},
                 },
@@ -157,7 +157,8 @@ class GeminiFactExtractor(_Gemini):
     def extract(self, transcript: str, language: str, target: FieldName | None) -> list[Fact]:
         asked = f"The speaker was answering a question about: {target.value}.\n" if target else ""
         text = self._generate(
-            EXTRACT_SYSTEM,
+            EXTRACT_SYSTEM + " Return at most 30 facts. Allowed skill codes: "
+            + ", ".join([*(s.value for s in SkillCode), "none"]),
             [{"text": f"Language: {LANGUAGE_NAME[language]}\n{asked}Transcript (JSON string): "
                       f"{json.dumps(transcript, ensure_ascii=False)}"}],
             FACT_SCHEMA,
@@ -166,6 +167,16 @@ class GeminiFactExtractor(_Gemini):
             return FactList.model_validate_json(text).facts
         except ValidationError:
             raise ProviderError(ProviderErrorKind.BAD_RESPONSE, "facts failed validation") from None
+
+
+# Sarvam refuses (HTTP 400) a file it cannot identify, so send a matching extension and a standard type.
+SARVAM_UPLOAD = {  # type found by sniff_audio -> (file name, type sent)
+    "audio/webm": ("clip.webm", "audio/webm"),
+    "audio/ogg": ("clip.ogg", "audio/ogg"),
+    "audio/wav": ("clip.wav", "audio/wav"),
+    "audio/m4a": ("clip.m4a", "audio/mp4"),
+    "audio/mp3": ("clip.mp3", "audio/mpeg"),
+}
 
 
 class SarvamSpeechToText:
@@ -181,11 +192,12 @@ class SarvamSpeechToText:
         self._client = client or httpx.Client(timeout=TIMEOUT)
 
     def transcribe(self, clip: AudioClip, scenario: str | None, target: FieldName | None) -> Transcription:
+        filename, mime = SARVAM_UPLOAD[clip.mime]
         body = _post(
             self._client, self.URL,
             headers={"api-subscription-key": self._key},
             data={"model": self.model, "mode": "transcribe", "language_code": f"{clip.language}-IN"},
-            files={"file": ("clip", clip.data, clip.mime)},
+            files={"file": (filename, clip.data, mime)},
         )
         if not isinstance(body.get("transcript"), str):
             raise ProviderError(ProviderErrorKind.BAD_RESPONSE, "no transcript in response")
