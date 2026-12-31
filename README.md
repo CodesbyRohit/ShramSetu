@@ -23,6 +23,8 @@
 
 **Verified M3 CI:** [GitHub Actions test job](https://github.com/CodesbyRohit/ShramSetu/actions/runs/52912323339/job/163812507556) succeeded at commit `23fb96c` in 3m 19s (one non-blocking actions-runtime warning). The recorded fresh-clone test report lists 372 backend tests, 19 frontend unit tests and 22 passing browser journeys.
 
+**Verified M4 partial CI:** [GitHub Actions test job](https://github.com/CodesbyRohit/ShramSetu/actions/runs/52916436064/job/163825962094) succeeded at commit `311e1e2`, including backend, frontend and browser journeys. The fresh-clone [M4 report](docs/M4_REVIEW.md) records 381 backend tests (96% coverage), 19 frontend unit tests and 25 browser journeys passed. Live Hindi/Marathi speech, native-speaker review and real-phone testing remain blocked.
+
 **Important:** Speech recognition is simulated by default; real provider calls and AI extraction have not been validated. Job listings and employers are fictional. Public deployment and use by real workers remain blocked. There are no real-world accuracy or onboarding-time measurements yet.
 
 **Technical evidence:** [Implementation plan](docs/IMPLEMENTATION_PLAN.md) · [M1.1 report](docs/M1.1_REPORT.md) · [M2 review](docs/M2_REVIEW.md) · [M3 review](docs/M3_REVIEW.md) · [M4 review](docs/M4_REVIEW.md) · [Deployment security](docs/DEPLOYMENT_SECURITY.md)
