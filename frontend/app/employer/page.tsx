@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { EmployerJobs } from "@/components/EmployerJobs";
 import { Alert, Button, inputBox } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { rupees, shortDate, show } from "@/lib/format";
@@ -14,6 +15,9 @@ const messages: Record<string, string> = {
   already_decided: "This code has already been answered. Ask the worker for a new one.",
   not_signed_in: "Your session ended. Reload the page and sign in again.",
   too_many_attempts: "Too many wrong codes. Try again later.",
+  invalid_request: "Check the dates, pay and number of days.",
+  job_closed: "This listing is closed.",
+  too_many: "You have too many listings.",
 };
 const said: Record<Decision, string> = { confirmed: "confirmed", disputed: "disputed", declined: "declined to answer about" };
 
@@ -41,7 +45,7 @@ export default function EmployerPage() {
 
   return (
     <main lang="en" className="mx-auto max-w-md space-y-5 p-4">
-      <h1 className="text-2xl font-bold">Employer confirmation</h1>
+      <h1 className="text-2xl font-bold">Employer (demo)</h1>
       {error && <Alert>{error}</Alert>}
       {!employer ? (
         <form className="space-y-4" onSubmit={submit(async () => setEmployer(await api.employerSignIn(access.trim())))}>
@@ -96,6 +100,7 @@ export default function EmployerPage() {
               )}
             </section>
           )}
+          <EmployerJobs run={run} busy={busy} />
           <Button look="quiet" onClick={() => void run(async () => { await api.signOut(); setEmployer(null); setView(null); setAccess(""); setCode(""); })}>Sign out</Button>
         </>
       )}

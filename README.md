@@ -2,7 +2,7 @@
 
 A daily-wage worker speaks in Hindi or Marathi; ShramSetu turns it into a work profile the worker checks, confirms, controls and can delete. Team RippleEffect, SIIF 2027.
 
-**Status: M1.1 and M2 (wage register, employer confirmation on synthetic data, [review](docs/M2_REVIEW.md)). For offline demonstration only.** Working: record, transcribe, extract, ask for what is missing, review, confirm, save, recover on another phone, and a wage register that works out exactly what is due. **Not built:** job matching. **Not verified:** live speech recognition and live AI extraction. **Blocked:** public deployment and any use by real workers ([report](docs/M1.1_REPORT.md), [plan](docs/IMPLEMENTATION_PLAN.md))
+**Status: M1.1, M2 (wage register, employer confirmation, [review](docs/M2_REVIEW.md)) and M3 (job discovery on synthetic listings, [review](docs/M3_REVIEW.md)). For offline demonstration only.** Working: record, transcribe, extract, ask for what is missing, review, confirm, save, recover on another phone, and a wage register that works out exactly what is due. **Not verified:** live speech recognition and live AI extraction. **Blocked:** public deployment and any use by real workers ([report](docs/M1.1_REPORT.md), [plan](docs/IMPLEMENTATION_PLAN.md))
 
 ## What is real and what is simulated
 
@@ -14,6 +14,7 @@ A daily-wage worker speaks in Hindi or Marathi; ShramSetu turns it into a work p
 | Checks on every extracted fact | Real | Real |
 | Profile, consent, roles, audit, recovery, deletion | Real, in PostgreSQL | Real |
 | Wage register and difference | Real, whole-number arithmetic, typed entry | Same |
+| Job matching | Real, fixed rules, not AI. **The listings and employers are invented.** | Same |
 
 The Gemini and Sarvam adapters are tested against the documented response formats. **They have not been run against the live services.** If a live service fails, the worker sees an error; simulated text is never substituted.
 
@@ -66,7 +67,8 @@ Browsers only allow the microphone on `localhost` or `https`. A phone opening `h
 3. She never said how long she has worked, so the app asks. Her age, 35, is not mistaken for experience. Record again and send.
 4. Check each line against the quoted words, change one, confirm.
 5. Open मज़दूरी का हिसाब. Add an employer and rate, two days, and a part payment: the amount due appears with its working.
-6. Reload: it is all still there. Then delete everything.
+6. Press काम ढूँढिए (after `python -m app.seed`). Read why each job is shown, express interest, then withdraw it.
+7. Reload: it is all still there. Then delete everything.
 
 To try your own words offline, choose लिखकर बताइए and type a sentence.
 
@@ -103,7 +105,7 @@ Read [docs/DEPLOYMENT_SECURITY.md](docs/DEPLOYMENT_SECURITY.md) first. `APP_ENV=
 ## Known limits
 
 - Without a recovery code, a profile opens only in the browser that made it, and cannot be restored if lost.
-- Employers answer one shared record at `/employer`. Whole-profile sharing is still API only. `python -m app.seed` creates a demo employer.
+- Employers answer one shared record at `/employer`. Whole-profile sharing is still API only. `python -m app.seed` creates a demo employer and 14 synthetic job listings.
 - Marathi copy and the number and trade word lists still need review by native speakers.
 - Reading aloud uses the phone's own voices, so quality varies and some phones have none.
 - No accuracy, onboarding-time or field-trial figures exist yet. The targets are goals, not results.

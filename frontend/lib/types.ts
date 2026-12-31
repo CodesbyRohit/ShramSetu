@@ -77,3 +77,32 @@ export type History = {
     current: boolean;
   }[];
 };
+
+export type Job = {
+  id: string;
+  version: number;
+  employer_name: string;
+  skills: string[];
+  locality: string;
+  daily_pay_paise: number;
+  starts_on: string;
+  duration_days: number;
+  status: "open" | "closed" | "ended";
+};
+export type Interest = { job: Job; reference: string; visible_to_employer: boolean };
+export type LocalityMatch = "same" | "within" | "city" | "other" | "unknown";
+export type Match = { job: Job; matched_skills: string[]; locality_match: LocalityMatch; interest: Interest | null };
+export type SearchChoices = { trade?: string; locality?: string; min_daily_pay_paise?: number };
+export type Search = {
+  skills_used: string[];
+  skill_basis: "profile" | "chosen";
+  locality_used: string | null;
+  locality_basis: "profile" | "chosen";
+  results: Match[];
+  localities: string[];
+  trades: string[];
+  consent_version: string;
+};
+export type JobDraft = { skills: string[]; locality: string; daily_pay_paise: number; starts_on: string; duration_days: number };
+export type EmployerJob = Job & { interests: { reference: string; shared_skills: string[] }[] };
+export type EmployerJobs = { jobs: EmployerJob[]; localities: string[]; trades: string[] };

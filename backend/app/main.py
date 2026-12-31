@@ -10,7 +10,7 @@ from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app import attestations, drafts, wages
+from app import attestations, drafts, jobs, wages
 from app.audio import sniff_audio
 from app.config import get_settings
 from app.db import get_db
@@ -483,6 +483,7 @@ def sign_out(
 
 api.include_router(wages.router)
 api.include_router(attestations.router)
+api.include_router(jobs.router)
 
 
 # --- application --------------------------------------------------------------------------

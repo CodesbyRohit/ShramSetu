@@ -15,6 +15,7 @@ type Props = {
   voiceConsent: boolean;
   hasCode: boolean;
   onWages: () => void;
+  onJobs: () => void;
   onSignOut: () => void;
   attempt: (label: string, work: () => Promise<void>) => Promise<boolean>;
   busy: boolean;
@@ -24,7 +25,7 @@ type Props = {
   onDelete: () => void;
 };
 
-export function ProfileView({ profile, lang, voiceConsent, hasCode, onWages, onSignOut, attempt, busy, onUpdate, onAllowAgain, onWithdraw, onDelete }: Props) {
+export function ProfileView({ profile, lang, voiceConsent, hasCode, onWages, onJobs, onSignOut, attempt, busy, onUpdate, onAllowAgain, onWithdraw, onDelete }: Props) {
   const c = copy[lang];
   const dialog = useRef<HTMLDialogElement>(null);
   const leave = useRef<HTMLDialogElement>(null);
@@ -54,6 +55,7 @@ export function ProfileView({ profile, lang, voiceConsent, hasCode, onWages, onS
       <Attestations lang={lang} busy={busy} attempt={attempt} version={shares} />
       <p>{c.disclaimer}</p>
       <Button className="w-full" onClick={onWages}>{c.wages.open}</Button>
+      <Button className="w-full" onClick={onJobs}>{c.jobs.open}</Button>
       {voiceConsent ? (
         <Button look="main" disabled={busy} onClick={onUpdate}>{c.updateProfile}</Button>
       ) : (

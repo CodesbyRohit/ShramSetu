@@ -208,6 +208,43 @@ class Attestation(Base):
     decided_at: Mapped[datetime] = mapped_column(default=now)
 
 
+class Job(Base):
+    """A fictional listing. Trades, place, pay and dates only: no free text."""
+
+    __tablename__ = "jobs"
+    __table_args__ = (
+        CheckConstraint("daily_pay_paise > 0 and mod(daily_pay_paise, 50) = 0", name="pay"),
+        CheckConstraint("duration_days between 1 and 180", name="duration"),
+        CheckConstraint("status in ('open','closed')", name="status"),
+    )
+    id: Mapped[uuid.UUID] = pk()
+    employer_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("employers.id", ondelete="CASCADE"), index=True)
+    skills: Mapped[Any]
+    locality: Mapped[str] = mapped_column(String(32))
+    daily_pay_paise: Mapped[int]
+    starts_on: Mapped[date]
+    duration_days: Mapped[int]
+    status: Mapped[str] = mapped_column(String(8), default="open")
+    version: Mapped[int] = mapped_column(default=1)
+    created_at: Mapped[datetime] = mapped_column(default=now)
+
+
+class JobInterest(Base):
+    """The worker's own yes to one version of one job. Withdrawn, the employer no longer sees it."""
+
+    __tablename__ = "job_interests"
+    __table_args__ = (UniqueConstraint("job_id", "worker_id"),)
+    id: Mapped[uuid.UUID] = pk()
+    job_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("jobs.id", ondelete="CASCADE"), index=True)
+    worker_id: Mapped[uuid.UUID] = worker_fk()
+    reference: Mapped[str] = mapped_column(String(8))
+    shared_skills: Mapped[Any]
+    job_version: Mapped[int]
+    consent_version: Mapped[str] = mapped_column(String(32))
+    consented_at: Mapped[datetime]
+    withdrawn_at: Mapped[datetime | None]
+
+
 class AuditEvent(Base):
     """Append-only (enforced by a database trigger). Holds IDs and codes, never worker content."""
 

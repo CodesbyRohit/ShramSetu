@@ -1,4 +1,4 @@
-import type { Config, Decision, Draft, Field, History, Lang, Me, Note, Profile, RecordShare, SharedView, Statement, Value } from "./types";
+import type { Config, Decision, Draft, EmployerJobs, Field, History, Interest, Job, JobDraft, Lang, Me, Note, Profile, RecordShare, Search, SearchChoices, SharedView, Statement, Value } from "./types";
 
 export class ApiError extends Error {
   constructor(public code: string) {
@@ -59,6 +59,15 @@ export const api = {
   employerSignIn: (access_code: string) => call<{ name: string; is_demo: boolean }>("POST", "/auth/employer", { access_code }),
   viewRecord: (code: string) => call<SharedView>("POST", "/employer/record", { code }),
   decide: (code: string, decision: Decision) => call<SharedView>("POST", "/employer/record/decision", { code, decision }),
+  searchJobs: (choices: SearchChoices) => call<Search>("POST", "/worker/jobs/search", choices),
+  interests: () => call<Interest[]>("GET", "/worker/interests"),
+  expressInterest: (job: Job, consent_version: string) =>
+    call<Interest>("POST", `/worker/jobs/${job.id}/interest`, { share: true, consent_version, job_version: job.version }),
+  withdrawInterest: (jobId: string) => call<void>("DELETE", `/worker/jobs/${jobId}/interest`),
+  ownJobs: () => call<EmployerJobs>("GET", "/employer/jobs"),
+  saveJob: (id: string | null, draft: JobDraft) =>
+    id ? call<Job>("PUT", `/employer/jobs/${id}`, draft) : call<Job>("POST", "/employer/jobs", draft),
+  closeJob: (id: string) => call<Job>("POST", `/employer/jobs/${id}/close`),
   deleteEverything: () => call<void>("DELETE", "/worker/me"),
   newDraft: () => call<Draft>("POST", "/worker/drafts"),
   sendVoice: (draftId: string, audio: Blob, target: Field | null, scenario: string | null) => {

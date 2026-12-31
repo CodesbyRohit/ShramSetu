@@ -7,6 +7,7 @@ import { copy } from "@/lib/i18n";
 import { useReadAloud } from "@/lib/speech";
 import type { Config, Draft, Field, Lang, Me, Note, Value } from "@/lib/types";
 import { FieldEditor } from "./FieldEditor";
+import { Jobs } from "./Jobs";
 import { ProfileView } from "./ProfileView";
 import { Review } from "./Review";
 import { Speak } from "./Speak";
@@ -24,6 +25,7 @@ export function WorkerApp() {
 
   const [recovering, setRecovering] = useState(false);
   const [wages, setWages] = useState(false);
+  const [jobs, setJobs] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -143,6 +145,16 @@ export function WorkerApp() {
     );
   }
 
+  if (me.profile && !me.draft && jobs) {
+    return (
+      <Page lang={lang} title={c.jobs.title} read={c.jobs.intro} config={config}>
+        {problem}
+        <Jobs lang={lang} busy={!!busy} attempt={attempt} />
+        <Button className="w-full" onClick={() => { setJobs(false); setError(null); }}>{c.jobs.back}</Button>
+      </Page>
+    );
+  }
+
   if (me.profile && !me.draft) {
     const facts = me.profile.self_reported.map((f) => `${c.label[f.field]}: ${show(f.field, f.value, lang)}.`).join(" ");
     return (
@@ -150,7 +162,8 @@ export function WorkerApp() {
         {problem}
         <ProfileView
           profile={me.profile} lang={lang} voiceConsent={me.voice_consent} busy={!!busy}
-          hasCode={me.has_recovery_code} onWages={() => { setWages(true); setError(null); }} attempt={attempt}
+          hasCode={me.has_recovery_code} onWages={() => { setWages(true); setError(null); }}
+          onJobs={() => { setJobs(true); setError(null); }} attempt={attempt}
           onSignOut={() => attempt(c.loading, async () => { await api.signOut(); setMe(null); setChosen(null); })}
           onUpdate={newDraft} onAllowAgain={() => setAsking(true)}
           onWithdraw={() => attempt(c.loading, async () => { await api.withdrawVoice(); await load(); })}

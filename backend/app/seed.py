@@ -11,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db import get_engine
+from app.demo_jobs import seed_jobs
 from app.models import Employer
 from app.security import digest
 
@@ -24,6 +25,8 @@ def seed(db: Session, code: str | None = None) -> str:
     employer = db.scalar(select(Employer).where(Employer.name == NAME)) or Employer(name=NAME, is_demo=True)
     employer.access_code_hash = digest(code)
     db.add(employer)
+    db.flush()
+    seed_jobs(db, employer)
     db.commit()
     return code
 
