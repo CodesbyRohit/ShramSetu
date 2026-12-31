@@ -1,6 +1,6 @@
 # Account recovery and deployment controls
 
-Reviewed 30 December 2026. **Nothing is deployed.** Do not deploy with real people's data.
+Reviewed 31 December 2026. **Nothing is deployed.** Do not deploy with real people's data.
 
 ## Account recovery
 
@@ -22,13 +22,14 @@ With `APP_ENV=production` the backend refuses to start if:
 - `DATABASE_URL` still has the development password
 - a live provider is selected without `LIVE_VOICE_VALIDATED=true`
 
-It also hides the API reference. In every mode: session cookies are unreadable by page scripts, secrets are stored as keyed hashes, request size is capped, answers are not cached, audit rows cannot be changed, new profiles and provider calls have hourly or daily ceilings, and errors never repeat what was typed.
+It also hides the API reference. In every mode: session cookies are unreadable by page scripts, secrets are stored as keyed hashes, request size is capped and a length must be declared, an employer cannot sign in over a worker's session, every attempt at a live provider is counted before it is made (100 per worker and 800 in total per day, by default), answers are not cached, audit rows cannot be changed, new profiles and provider calls have hourly or daily ceilings, and errors never repeat what was typed.
 
 ## Must be done by whoever deploys
 
 - [ ] HTTPS in front of the frontend. The microphone does not work without it
 - [ ] Backend and database not reachable from the internet; only the frontend is public
 - [ ] Limit body size and requests per address at the proxy (the app cannot trust client addresses)
+- [ ] Check that the proxy forwards `Content-Length`; chunked uploads are refused
 - [ ] Separate database user without permission to change tables; run migrations with another
 - [ ] Database encryption and backups at the host, and a decision on how long backups keep deleted profiles
 - [ ] Keys in the host's secret store, never in the repository or the frontend

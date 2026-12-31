@@ -8,14 +8,18 @@ Three numbers that must not be mixed up:
   extraction (script)     fields found from a perfect transcript
   extraction (heard)      fields found from what the provider actually heard: the end-to-end figure
 Sources (script, acted, real_consented) are always reported separately.
+A clip the provider fails on counts against the end-to-end figure. Latency is per provider call,
+from this computer. Worker confirmation is a manual step: see docs/M4_REVIEW.md.
 """
 
 import argparse
 import json
 import re
 import sys
+import time
 from collections import Counter, defaultdict
 from pathlib import Path
+from statistics import median
 
 from app.audio import sniff_audio
 from app.extraction import FieldName
@@ -71,6 +75,13 @@ def summary(rows: list[dict[str, str]]) -> dict:
     }
 
 
+def timed(into: list[int], call, *args):
+    start = time.perf_counter()
+    result = call(*args)
+    into.append(round((time.perf_counter() - start) * 1000))
+    return result
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("manifest", type=Path)
@@ -86,27 +97,37 @@ def main(argv: list[str]) -> int:
 
     script, heard = defaultdict(list), defaultdict(list)
     errors: dict[str, list[tuple[int, int, int, int]]] = defaultdict(list)
-    failed, misses = [], []
+    failed, misses, silent = [], [], []
+    took: dict[str, list[int]] = {"transcribe": [], "extract": []}
     for clip in clips:
         def extract(text, table, group, clip=clip):
-            facts = extractor.extract(text, clip["language"], None)
+            facts = timed(took["extract"], extractor.extract, text, clip["language"], None) if text else []
             row = score(clip["expected"], ground(facts, text, clip["language"]))
             table[group].append(row)
             misses.extend(f"{group} {clip['id']} {f}: {o}" for f, o in row.items() if o not in RIGHT)
 
         try:
             extract(clip["transcript"], script, f"script/{clip['language']}")
-            found = sorted(args.audio.glob(f"{clip['id']}.*")) if args.audio else []
-            if found:
-                data = found[0].read_bytes()
-                text = asr.transcribe(AudioClip(data, sniff_audio(data), clip["language"]), None, None).text
-                group = f"{clip['source']}/{clip['language']}"
-                said, got = words(clip["transcript"]), words(text)
-                errors[group].append((edit_distance(said, got), len(said),
-                                      edit_distance("".join(said), "".join(got)), len("".join(said))))
-                extract(text, heard, group)
+        except ProviderError as error:
+            failed.append(f"{clip['id']} (script): {error.kind}")
+        if not args.audio:
+            continue
+        found = sorted(args.audio.glob(f"{clip['id']}.*"))
+        if not found:
+            silent.append(clip["id"])
+            continue
+        group = f"{clip['source']}/{clip['language']}"
+        try:
+            data = found[0].read_bytes()
+            audio = AudioClip(data, sniff_audio(data), clip["language"])
+            text = timed(took["transcribe"], asr.transcribe, audio, None, None).text
+            said, got = words(clip["transcript"]), words(text)
+            errors[group].append((edit_distance(said, got), len(said),
+                                  edit_distance("".join(said), "".join(got)), len("".join(said))))
+            extract(text, heard, group)
         except ProviderError as error:
             failed.append(f"{clip['id']}: {error.kind}")
+            heard[group].append({f.value: "provider_failed" for f in CRITICAL})
 
     print(json.dumps({
         "extractor": f"{extractor.name}/{extractor.model}",
@@ -118,6 +139,9 @@ def main(argv: list[str]) -> int:
         "extraction_from_script": {g: summary(r) for g, r in script.items()},
         "extraction_from_heard": {g: summary(r) for g, r in heard.items()} or "NOT MEASURED: no audio given",
         "provider_failures": failed,
+        "clips_without_audio": silent if args.audio else "NOT MEASURED",
+        "latency_ms": {k: {"calls": len(v), "median": median(v), "max": max(v)} for k, v in took.items() if v}
+        if args.audio else "NOT MEASURED: no audio given",
     }, ensure_ascii=False, indent=2))
     if args.misses:
         print("\n".join(misses) or "no misses")

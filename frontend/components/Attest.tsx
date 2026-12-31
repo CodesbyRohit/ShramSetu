@@ -69,7 +69,8 @@ export function Attestations({ lang, busy, attempt, version }: Base & { version:
           <h3 className="font-semibold">{a.active}</h3>
           <ul>
             {history.shares.map((s, i) => (
-              <li key={s.id}>
+              <li key={s.id} className="border-t border-rule pt-1">
+                <p>{s.record ? describe(s.subject_type, s.record, lang) : a.outdated}</p>
                 <Button look="quiet" disabled={busy} onClick={() => void attempt(c.loading, async () => { await api.revokeShare(s.id); setHistory(await api.attestations()); })}>
                   {a.stop} {i + 1}
                 </Button>

@@ -18,14 +18,14 @@
 | M1.1 — Grounding and recovery | Complete (offline demo) | Parser fixes, evidence checks, recovery, typed wage register and evaluation fixtures. |
 | M2 — Wage verification | Complete (offline demo) | Scoped share codes, employer confirmation/dispute and worker-visible history. |
 | M3 — Job discovery | Complete (offline demo) | 14 synthetic jobs, transparent matching, opt-in interest and withdrawal, demo employer listing management. |
-| M4 — Evaluation and hardening | Pending | Live Hindi/Marathi validation, native-speaker review, real-phone testing and security readiness. |
+| M4 — Evaluation and hardening | Partial | Hardening and review materials done. Live Hindi/Marathi validation, native-speaker review and real-phone testing are blocked. See [M4 review](docs/M4_REVIEW.md). |
 | M5 — Submission packaging | Pending | Jury-accessible demo, technical note, demo video and final submission. |
 
 **Verified M3 CI:** [GitHub Actions test job](https://github.com/CodesbyRohit/ShramSetu/actions/runs/52912323339/job/163812507556) succeeded at commit `23fb96c` in 3m 19s (one non-blocking actions-runtime warning). The recorded fresh-clone test report lists 372 backend tests, 19 frontend unit tests and 22 passing browser journeys.
 
 **Important:** Speech recognition is simulated by default; real provider calls and AI extraction have not been validated. Job listings and employers are fictional. Public deployment and use by real workers remain blocked. There are no real-world accuracy or onboarding-time measurements yet.
 
-**Technical evidence:** [Implementation plan](docs/IMPLEMENTATION_PLAN.md) · [M1.1 report](docs/M1.1_REPORT.md) · [M2 review](docs/M2_REVIEW.md) · [M3 review](docs/M3_REVIEW.md) · [Deployment security](docs/DEPLOYMENT_SECURITY.md)
+**Technical evidence:** [Implementation plan](docs/IMPLEMENTATION_PLAN.md) · [M1.1 report](docs/M1.1_REPORT.md) · [M2 review](docs/M2_REVIEW.md) · [M3 review](docs/M3_REVIEW.md) · [M4 review](docs/M4_REVIEW.md) · [Deployment security](docs/DEPLOYMENT_SECURITY.md)
 
 ## What is real and what is simulated
 

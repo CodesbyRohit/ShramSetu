@@ -9,6 +9,7 @@ import { copy } from "@/lib/i18n";
 import type { Decision, SharedView } from "@/lib/types";
 
 const messages: Record<string, string> = {
+  worker_signed_in: "A worker is signed in on this browser. Use a private window, or sign out as the worker first.",
   bad_access_code: "That access code was not recognised.",
   not_found: "This worker code is not valid. It may have expired or been withdrawn.",
   record_changed: "The record has changed since it was shared. Ask the worker for a new code.",
@@ -49,7 +50,7 @@ export default function EmployerPage() {
       {error && <Alert>{error}</Alert>}
       {!employer ? (
         <form className="space-y-4" onSubmit={submit(async () => setEmployer(await api.employerSignIn(access.trim())))}>
-          <p>Use a different browser or a private window from the worker’s. Signing in here replaces the worker’s session in this browser.</p>
+          <p>Use a different browser or a private window from the worker’s.</p>
           <label className="block text-lg font-semibold">Your employer access code
             <input type="password" autoComplete="off" className={inputBox} value={access} onChange={(e) => setAccess(e.target.value)} />
           </label>

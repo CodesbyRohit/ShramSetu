@@ -32,7 +32,8 @@ export function WorkerApp() {
       const [nextConfig, nextMe] = await Promise.all([
         api.config(),
         api.me().catch((e: ApiError) => {
-          if (e.code === "not_signed_in") return null;
+          // An employer signed in on this browser is not a worker: start afresh.
+          if (e.code === "not_signed_in" || e.code === "wrong_role") return null;
           throw e;
         }),
       ]);
@@ -64,7 +65,7 @@ export function WorkerApp() {
       return true;
     } catch (e) {
       const code = e instanceof ApiError ? e.code : "server";
-      if (["not_signed_in", "consent_required", "consent_outdated", "not_found", "draft_closed", "draft_changed", "conflict"].includes(code)) await load();
+      if (["not_signed_in", "wrong_role", "consent_required", "consent_outdated", "not_found", "draft_closed", "draft_changed", "conflict"].includes(code)) await load();
       setError(code);
       return false;
     } finally {

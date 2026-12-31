@@ -35,6 +35,9 @@ class Settings(BaseSettings):
     max_audio_bytes: int = 3_000_000
     max_notes_per_day: int = 40  # caps provider use per worker
     max_notes_per_day_total: int = 400  # caps provider use for the whole installation
+    # Every attempt at a paid service counts, including failures and silence.
+    max_provider_calls_per_day: int = 100  # per worker
+    max_provider_calls_per_day_total: int = 800
     max_new_workers_per_hour: int = 200
     max_wrong_codes_per_15_min: int = 30
 

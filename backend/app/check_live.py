@@ -9,6 +9,7 @@ Use acted clips only.
 """
 
 import sys
+import time
 from pathlib import Path
 
 import httpx
@@ -55,10 +56,14 @@ def main(args: list[str]) -> int:
         print("ASR_PROVIDER is 'fixture': nothing live to check.")
         return 1
     data, language = Path(args[1]).read_bytes(), args[2]
+    started = time.perf_counter()
     try:
         heard = asr.transcribe(AudioClip(data, sniff_audio(data), language), None, None)
         print(f"{asr.name}/{asr.model} heard: {heard.text!r}")
+        transcribed = time.perf_counter()
         facts = extractor.extract(heard.text, language, None)
+        done = time.perf_counter()
+        print(f"latency: transcribe {transcribed - started:.1f}s, extract {done - transcribed:.1f}s")
     except ProviderError as error:
         print(f"FAILED: {error.kind} ({error})")
         return 1

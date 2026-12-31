@@ -18,6 +18,7 @@ from app.errors import AppError
 from app.extraction import FieldName, validate_manual
 from app.grounding import ground
 from app.models import (
+    AuditEvent,
     AuthSession,
     Consent,
     Draft,
@@ -65,7 +66,7 @@ from app.security import (
 )
 
 log = logging.getLogger("shramsetu")
-CONSENT_TEXT_VERSION = "2026-12-30.2"
+CONSENT_TEXT_VERSION = "2026-12-31.1"
 SHARE_LIFETIME = timedelta(days=7)
 
 api = APIRouter(prefix="/api/v1")
@@ -139,7 +140,15 @@ def start_worker(
 
 
 @api.post("/auth/employer")
-def sign_in_employer(body: EmployerSignIn, response: Response, db: Session = Depends(get_db)) -> dict:
+def sign_in_employer(
+    body: EmployerSignIn, response: Response, db: Session = Depends(get_db),
+    token: str | None = Cookie(default=None, alias=COOKIE),
+) -> dict:
+    # One cookie per browser: signing in over a worker could lose a profile that has no recovery code.
+    if token and db.scalar(select(AuthSession.id).where(
+        AuthSession.token_hash == digest(token), AuthSession.worker_id.is_not(None), AuthSession.expires_at > now(),
+    )):
+        raise AppError(409, "worker_signed_in", "A worker is signed in on this browser.")
     check_guess_limit(db)
     employer = db.scalar(select(Employer).where(Employer.access_code_hash == digest(body.access_code)))
     if employer is None:
@@ -310,6 +319,18 @@ def check_daily_limit(db: Session, who: Principal) -> None:
         raise AppError(429, "daily_limit", "Daily limit reached. Try again tomorrow.")
 
 
+def spend_provider_call(db: Session, who: Principal, stage: str) -> None:
+    """Count the attempt before making it. Audit rows survive account deletion, so the total holds."""
+    settings = get_settings()
+    recent = select(func.count()).select_from(AuditEvent).where(
+        AuditEvent.action == "provider_call", AuditEvent.at > now() - timedelta(days=1),
+    )
+    if (db.scalar(recent.where(AuditEvent.worker_id == who.id)) >= settings.max_provider_calls_per_day
+            or db.scalar(recent) >= settings.max_provider_calls_per_day_total):
+        raise AppError(429, "daily_limit", "Daily limit reached. Try again tomorrow.")
+    audit(db, who, who.id, "provider_call", stage=stage)
+
+
 def provider_failure(error: ProviderError, stage: str) -> AppError:
     log.warning("provider failure stage=%s kind=%s detail=%s", stage, error.kind, error)
     status = 503 if error.kind in (ProviderErrorKind.UNAVAILABLE, ProviderErrorKind.QUOTA) else 502
@@ -330,6 +351,8 @@ def add_voice_note(
     if len(data) > limit:
         raise AppError(413, "audio_too_large", "The recording is too long.")
     clip = AudioClip(data, sniff_audio(data), draft.language)
+    if not asr.simulated:
+        spend_provider_call(db, who, "transcribe")
     db.commit()  # do not hold a transaction open while waiting for the provider
     try:
         result = asr.transcribe(clip, scenario, target_field)
@@ -382,6 +405,8 @@ def extract_note(
         return ExtractOut(understood=True, draft=draft_out(draft))
     target = FieldName(note.target_field) if note.target_field else None
     transcript = note.transcript or ""
+    if extractor.sends_text_to:
+        spend_provider_call(db, who, "extract")
     db.commit()
     try:
         facts = extractor.extract(transcript, draft.language, target)
@@ -517,6 +542,9 @@ def create_app() -> FastAPI:
 
     @app.middleware("http")
     async def limits(request: Request, call_next):
+        # A chunked body has no declared size, so it could not be checked before being read.
+        if "transfer-encoding" in request.headers:
+            return JSONResponse(body("length_required", "Send the length of the request."), 411)
         size = request.headers.get("content-length", "0")
         if not size.isdigit() or int(size) > get_settings().max_audio_bytes + 100_000:
             return JSONResponse(body("audio_too_large", "The request is too large."), 413)

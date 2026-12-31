@@ -59,6 +59,7 @@ class RecordShareOut(BaseModel):
     subject_id: uuid.UUID
     expires_at: datetime
     opened: bool
+    record: dict[str, Any] | None = None  # so the worker knows which code is which
     code: str | None = None  # returned once, when created
 
 
@@ -109,10 +110,10 @@ def current_record(
     return record, hashlib.sha256(canonical.encode()).hexdigest()
 
 
-def share_out(grant: ShareGrant, code: str | None = None) -> RecordShareOut:
+def share_out(grant: ShareGrant, code: str | None = None, record: dict | None = None) -> RecordShareOut:
     return RecordShareOut(
         id=grant.id, subject_type=grant.subject_type, subject_id=grant.subject_id,
-        expires_at=grant.expires_at, opened=grant.employer_id is not None, code=code,
+        expires_at=grant.expires_at, opened=grant.employer_id is not None, code=code, record=record,
     )
 
 
@@ -150,7 +151,11 @@ def history(who: Principal = Depends(require_worker), db: Session = Depends(get_
             decision=a.decision, employer_name=a.employer_name, demo_employer=a.demo_employer,
             decided_at=a.decided_at, current=found is not None and found[1] == a.subject_version,
         ))
-    return HistoryOut(shares=[share_out(g) for g in shares], attestations=out)
+    active = []
+    for g in shares:
+        found = current_record(db, who.id, g.subject_type, g.subject_id)
+        active.append(share_out(g, record=found[0] if found else None))
+    return HistoryOut(shares=active, attestations=out)
 
 
 def open_grant(db: Session, who: Principal, code: str) -> tuple[ShareGrant, dict[str, Any]]:

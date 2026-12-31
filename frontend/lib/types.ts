@@ -62,7 +62,7 @@ export type SharedRecord = {
   difference_paise?: number;
   lines?: { id: string; on: string; kind: "work" | "payment"; halves: number | null; paise: number }[];
 };
-export type RecordShare = { id: string; code: string | null };
+export type RecordShare = { id: string; code: string | null; subject_type: "claim" | "agreement"; record: SharedRecord | null };
 export type SharedView = { subject_type: "claim" | "agreement"; record: SharedRecord; decision: Decision | null };
 export type History = {
   shares: RecordShare[];
