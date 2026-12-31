@@ -25,6 +25,8 @@
 
 **Verified M4 partial CI:** [GitHub Actions test job](https://github.com/CodesbyRohit/ShramSetu/actions/runs/52916436064/job/163825962094) succeeded at commit `311e1e2`, including backend, frontend and browser journeys. The fresh-clone [M4 report](docs/M4_REVIEW.md) records 381 backend tests (96% coverage), 19 frontend unit tests and 25 browser journeys passed. Live Hindi/Marathi speech, native-speaker review and real-phone testing remain blocked.
 
+**Verified M4.1 CI:** [GitHub Actions test job](https://github.com/CodesbyRohit/ShramSetu/actions/runs/52922514118/job/163845784688) succeeded at commit `5135c1e`, including backend, frontend and browser journeys. The Sarvam upload and Gemini response-schema fixes are published; full live extraction returned HTTP 503 after a successful isolated Gemini diagnostic. M4 remains partial.
+
 **Important:** Speech recognition is simulated by default; one acted Hindi ASR test passed, but production/live validation is incomplete. Job listings and employers are fictional. Public deployment and use by real workers remain blocked. There are no real-world accuracy or onboarding-time measurements yet.
 
 **Technical evidence:** [Implementation plan](docs/IMPLEMENTATION_PLAN.md) · [M1.1 report](docs/M1.1_REPORT.md) · [M2 review](docs/M2_REVIEW.md) · [M3 review](docs/M3_REVIEW.md) · [M4 review](docs/M4_REVIEW.md) · [Deployment security](docs/DEPLOYMENT_SECURITY.md)
